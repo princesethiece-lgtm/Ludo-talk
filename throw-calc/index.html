@@ -100,6 +100,22 @@ svg.dia{display:block;width:100%;height:auto}
 .mine .pm.on{border-color:var(--gold)}
 .mine .pm button{background:none;border:0;color:var(--tx);font:inherit;font-weight:700;font-size:13.5px;height:34px;padding:0 12px;cursor:pointer;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mine .pm button.x{color:var(--mut);padding:0 11px 0 0;max-width:none}
+.upd{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:13px;font-weight:700;cursor:pointer;max-width:55%;white-space:nowrap}
+.upd .ic{font-size:16px;line-height:1;display:inline-block}
+.upd.busy .ic{animation:spin 1s linear infinite}
+.upd.new{border-color:#3ddc84;color:#3ddc84;animation:glow 1.6s ease-out infinite}
+.upd:disabled{opacity:.75}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{0%{box-shadow:0 0 0 0 #3ddc8488}70%{box-shadow:0 0 0 10px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
+.rangebox{background:var(--card2);border:1px solid var(--gold);border-radius:14px;padding:12px 12px 10px}
+.rb-t{font-weight:800;font-size:15px}
+.rb-row{display:flex;align-items:stretch;gap:8px;margin:10px 0 8px}
+.rb-end{flex:1;min-width:0;background:#0d1522;border:1px solid var(--line);border-radius:12px;color:var(--tx);font:inherit;padding:9px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.rb-end span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.rb-end b{font-size:22px;color:var(--gold);font-weight:800}
+.rb-end i{font-style:normal;font-size:12px;color:var(--mut)}
+.rb-arrow{align-self:center;color:var(--mut);font-size:20px}
+.rb-s{font-size:12.5px;color:var(--mut)}
 .live{display:flex;flex-direction:column;gap:8px}
 .live h3{margin:0}
 .slnote{font-size:13px;color:var(--mut);min-height:18px}
@@ -141,6 +157,7 @@ details.more[open]>summary::after{content:"\2212"}
   <header>
     <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#10192a"/><path d="M14 34 L56 18 L56 50 Z" fill="#e7b45e" opacity=".22"/><rect x="8" y="26" width="26" height="16" rx="4" fill="#e7b45e"/><circle cx="30" cy="34" r="5.5" fill="#10192a"/><circle cx="30" cy="34" r="3" fill="#6aa6ff"/><rect x="12" y="42" width="3" height="4" fill="#e7b45e"/><rect x="27" y="42" width="3" height="4" fill="#e7b45e"/><rect x="56" y="14" width="3" height="40" rx="1.5" fill="#eef1f6"/></svg>
     <div><div class="brand">AUDIO NATION</div><h1>Throw Calculator</h1></div>
+    <button type="button" class="upd" id="b-upd" aria-live="polite"><span class="ic" aria-hidden="true">⟳</span><span id="upd-t">Update</span></button>
   </header>
 
   <section class="card find" id="finder">
@@ -192,6 +209,15 @@ details.more[open]>summary::after{content:"\2212"}
       <div class="alt" id="alt-size"></div>
     </div>
     <div class="presets" id="presets" aria-label="Standard diagonal sizes"></div>
+    <div class="rangebox" id="rangebox">
+      <div class="rb-t" id="rb-t"></div>
+      <div class="rb-row">
+        <button type="button" class="rb-end" id="rb-near"><span>Closest</span><b id="rb-nv"></b><i id="rb-nv2"></i></button>
+        <div class="rb-arrow" aria-hidden="true">→</div>
+        <button type="button" class="rb-end" id="rb-far"><span>Farthest</span><b id="rb-fv"></b><i id="rb-fv2"></i></button>
+      </div>
+      <div class="rb-s" id="rb-s"></div>
+    </div>
     <div class="field">
       <div class="lbl" id="l-dist">Projector distance (lens to screen)</div>
       <div class="inbox"><input type="text" id="dist" inputmode="decimal" autocomplete="off" aria-labelledby="l-dist"><span class="unit" id="u-dist">ft</span></div>
@@ -262,6 +288,7 @@ details.more[open]>summary::after{content:"\2212"}
   <div class="msg" id="share-msg" role="status"></div>
 
   <div class="foot" id="foot"></div>
+  <div class="foot" id="ver" style="text-align:center;padding-top:0"></div>
 </div>
 
 <script>
@@ -455,8 +482,22 @@ function sliderRange(){
   var W0=S.WT>0?S.WT:S.WP,near=M.trMin*W0,far=M.trMax*W0;
   return {lo:near*.55,hi:far*1.6,near:near,far:far,W0:W0};
 }
+function altD(m){return S.du==="ft"?nf(m,2)+" m":nf(m/FT,2)+" ft";}
+function bareD(m){return S.du==="ft"?nf(m/FT,1)+" ft":nf(m,2)+" m";}
+function renderRange(r){
+  var im=imgFromWP(r.W0),fixed=fixedLens()||(r.far-r.near)<.03;
+  $("rb-t").textContent="For a "+sMain(im.diag)+" screen ("+sMain(im.W)+" \u00D7 "+sMain(im.H)+")";
+  $("rb-nv").textContent=bareD(r.near);$("rb-nv2").textContent=altD(r.near);
+  $("rb-fv").textContent=bareD(r.far);$("rb-fv2").textContent=altD(r.far);
+  $("rb-far").hidden=fixed;$("rb-near").querySelector("span").textContent=fixed?"Place at":"Closest";
+  document.querySelector(".rb-arrow").hidden=fixed;
+  $("rb-s").textContent=fixed
+    ?"Fixed lens: the projector has to sit exactly at this distance for a "+sMain(im.diag)+" picture."
+    :"Put the projector anywhere from "+bareD(r.near)+" to "+bareD(r.far)+" from the screen and the zoom keeps the picture at "+sMain(im.diag)+". Closer or farther changes the picture size.";
+}
 function renderSlider(D,img,fromSlider){
   var r=sliderRange(),sl=$("slide"),span=r.hi-r.lo;
+  renderRange(r);
   if(!fromSlider)sl.value=String(Math.round(clamp((D-r.lo)/span,0,1)*1000));
   var a=clamp((r.near-r.lo)/span*100,0,100),b=clamp((r.far-r.lo)/span*100,0,100);if(b<a+1.5)b=a+1.5;
   sl.style.setProperty("--a",a.toFixed(2)+"%");sl.style.setProperty("--b",b.toFixed(2)+"%");
@@ -791,6 +832,36 @@ function buildModel(){
   return m;
 }
 
+/* ---------- updates ---------- */
+var APP_VER="1.1.0",updWaiting=null,updBusy=false;
+function vNewer(a,b){var x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(var i=0;i<3;i++){var p=x[i]||0,q=y[i]||0;if(p!==q)return p>q;}return false;}
+function getVersion(){return fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});}
+function updLabel(t,cls){var b=$("b-upd");$("upd-t").textContent=t;b.classList.toggle("new",cls==="new");b.classList.toggle("busy",cls==="busy");b.disabled=(cls==="busy");}
+function updIdle(){if(updWaiting)updLabel("New version","new");else updLabel("Update","");}
+function checkUpdate(quiet){
+  return getVersion().then(function(j){
+    updWaiting=(j&&vNewer(j.version,APP_VER))?j.version:null;
+    if(quiet)updIdle();
+    else if(updWaiting)updIdle();
+    else{updLabel("Latest v"+APP_VER+" \u2713","");setTimeout(updIdle,3000);}
+    return j;
+  }).catch(function(){if(!quiet){updLabel("Cannot check","");setTimeout(updIdle,3000);}});
+}
+function clearCaches(){
+  var p=[];
+  try{if(window.caches&&caches.keys)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x);}));}));}catch(e){}
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister();}));}));}catch(e){}
+  return Promise.all(p).catch(function(){});
+}
+function doUpdate(){
+  if(updBusy)return;updBusy=true;updLabel("Checking\u2026","busy");
+  getVersion().then(function(j){
+    if(!(j&&vNewer(j.version,APP_VER))){updWaiting=null;updBusy=false;updLabel("Latest v"+APP_VER+" \u2713","");setTimeout(updIdle,3000);return;}
+    updLabel("Updating to v"+j.version+"\u2026","busy");
+    return clearCaches().then(function(){location.replace(location.pathname+"?v="+encodeURIComponent(j.version));});
+  }).catch(function(){updBusy=false;updLabel("Cannot check","");setTimeout(updIdle,3000);});
+}
+
 /* ---------- wiring ---------- */
 function commit(el,fn){
   function go(){var v=parseNum(el.value);if(!isFinite(v)){render();return;}fn(v);}
@@ -807,6 +878,12 @@ function init(){
   var cu=document.createElement("span");cu.className="cus";cu.textContent="or type any size above";pr.appendChild(cu);
   commit($("dist"),function(v){setDistance(dFromInput(v));});
   commit($("size"),function(v){setSize(S.basis,sFromInput(v));});
+  $("b-upd").addEventListener("click",doUpdate);
+  $("ver").textContent="Throw Calculator v"+APP_VER;
+  checkUpdate(true);setInterval(function(){checkUpdate(true);},30*60*1000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)checkUpdate(true);});
+  $("rb-near").addEventListener("click",function(){moveProjector(sliderRange().near);});
+  $("rb-far").addEventListener("click",function(){moveProjector(sliderRange().far);});
   $("slide").addEventListener("input",function(){var r=sliderRange();moveProjector(r.lo+(this.value/1000)*(r.hi-r.lo));});
   [["seg-du","du"],["seg-su","su"],["seg-mount","mount"],["seg-basis","basis"]].forEach(function(p){
     $(p[0]).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S[p[1]]=b.getAttribute("data-v");save();render();checkLimits();});
@@ -828,7 +905,7 @@ function init(){
   $("e-use").addEventListener("click",function(){var m=buildModel();if(!m)return;show("editor",false);storeModel(m);useModel(m);renderMine();window.scrollTo(0,0);});
   if(!(S.WT>0))S.WT=S.WP;
   renderModel();renderMine();render();checkLimits();
-  window.TC={S:S,get M(){return M;},BUILTIN:BUILTIN,dist:dist,tr:tr,imgFromWP:imgFromWP,wpFromDiag:wpFromDiag,render:render,setDistance:setDistance,setSize:setSize,setZoom:setZoom,atRange:atRange,useModel:useModel,openEditor:openEditor,buildModel:buildModel,renderResults:renderResults,summary:summary,installCalc:installCalc,lumensNum:lumensNum,setDiagInches:setDiagInches,moveProjector:moveProjector,sliderRange:sliderRange,applyFound:applyFound,onSearchData:onSearchData,editCurrent:editCurrent,renderMine:renderMine};
+  window.TC={S:S,get M(){return M;},BUILTIN:BUILTIN,dist:dist,tr:tr,imgFromWP:imgFromWP,wpFromDiag:wpFromDiag,render:render,setDistance:setDistance,setSize:setSize,setZoom:setZoom,atRange:atRange,useModel:useModel,openEditor:openEditor,buildModel:buildModel,renderResults:renderResults,summary:summary,installCalc:installCalc,lumensNum:lumensNum,setDiagInches:setDiagInches,checkUpdate:checkUpdate,APP_VER:APP_VER,moveProjector:moveProjector,sliderRange:sliderRange,applyFound:applyFound,onSearchData:onSearchData,editCurrent:editCurrent,renderMine:renderMine};
   if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
 }
 init();

@@ -292,7 +292,7 @@ def search_projector(q):
 
 
 # ------------------------------------------------------------------ HTTP
-NOCACHE = ("index.html", "sw.js", "manifest.webmanifest")
+NOCACHE = ("index.html", "sw.js", "manifest.webmanifest", "version.json")
 
 
 class H(BaseHTTPRequestHandler):
