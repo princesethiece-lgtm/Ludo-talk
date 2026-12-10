@@ -232,7 +232,7 @@ svg.dia{display:block;width:100%;height:auto}
       <div class="field"><div class="lbl" id="l-ceil">Ceiling height</div>
         <div class="inbox"><input type="text" id="ceilh" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" aria-labelledby="l-ceil"><span class="unit" id="u-ceil">ft</span></div></div>
       <div class="field"><div class="lbl" id="l-scrb">Screen bottom</div>
-        <div class="inbox"><input type="text" id="scrb" inputmode="decimal" autocomplete="off" placeholder="from floor, e.g. 2.5" aria-labelledby="l-scrb"><span class="unit" id="u-scrb">ft</span></div></div>
+        <div class="inbox"><input type="text" id="scrb" inputmode="decimal" autocomplete="off" placeholder="e.g. 2.5" aria-labelledby="l-scrb"><span class="unit" id="u-scrb">ft</span></div></div>
     </div>
     <div id="ip-out"></div>
   </section>
@@ -460,7 +460,7 @@ function drawSide(D,img,Hp){
   h+='<text x="'+(mx+7)+'" y="'+(((ly+pBot)/2)+4)+'" style="fill:#6aa6ff">'+esc(isShift()?"centred":(yb<0?"\u2212":"")+sMain(Math.abs(yb)))+'</text>';
   h+='<text class="g" text-anchor="end" x="'+(sx-8)+'" y="'+(((pTop+pBot)/2)+4)+'">'+esc(sMain(Hi))+'</text>';
   var nm=M.name.length>16?M.name.slice(0,15)+"…":M.name;
-  h+='<text class="m" text-anchor="start" x="'+X(-bL)+'" y="'+(bt-6)+'">'+esc(nm)+'</text>';
+  h+='<text class="m" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round" x="'+X(-bL)+'" y="'+(bt-6)+'">'+esc(nm)+'</text>';
   var low=Math.max(Y(yt),Y(yb),Y(bBot),Y(bTop),ly)+16;
   h+='<line x1="'+X(0)+'" y1="'+low+'" x2="'+sx+'" y2="'+low+'" stroke="#e7b45e" stroke-width="1.5"/>';
   h+='<line x1="'+X(0)+'" y1="'+(low-5)+'" x2="'+X(0)+'" y2="'+(low+5)+'" stroke="#e7b45e" stroke-width="1.5"/><line x1="'+sx+'" y1="'+(low-5)+'" x2="'+sx+'" y2="'+(low+5)+'" stroke="#e7b45e" stroke-width="1.5"/>';
@@ -679,8 +679,9 @@ function openEditor(sp,title,url,domain,query){
   f("e-up",sp.shiftUp,shift);f("e-down",sp.shiftDown!=null?sp.shiftDown:sp.shiftUp,shift);
   var n=$("e-note");
   if(url){n.innerHTML='Read from <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(domain||url)+'</a> by the search. Orange boxes were not found. Check every number against the datasheet before you rely on it.';}
+  else if(sp.from){n.textContent="Combined from "+sp.from+" web pages by the search. Orange boxes were not found. Check every number against the datasheet before you rely on it.";}
   else{n.textContent="Enter the numbers from the projector's datasheet. Throw ratio = distance ÷ image width.";}
-  editorCtx={res:sp.res,lumens:sp.lumens,zoom:sp.zoom,source:url?("Read from "+(domain||url)+" (verify with the datasheet)."):"Entered manually."};
+  editorCtx={res:sp.res,lumens:sp.lumens,zoom:sp.zoom,source:url?("Read from "+(domain||url)+" (verify with the datasheet)."):(sp.from?("Combined from "+sp.from+" web pages (verify with the datasheet)."):"Entered manually.")};
   $("e-msg").className="msg";
   window.scrollTo(0,0);
 }
