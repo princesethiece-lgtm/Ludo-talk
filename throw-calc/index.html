@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AN Throw">
+<meta name="theme-color" content="#0d121a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>AN Throw Calculator</title>
+<style>
+:root{--bg:#0d121a;--card:#151c27;--card2:#1b2433;--line:#2a3547;--tx:#eef1f6;--mut:#93a0b5;--gold:#e7b45e;--blue:#6aa6ff;--warn:#ffb25e;--ok:#5bd98a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(14px,env(safe-area-inset-left,0px));
+  min-height:100vh;overflow-x:hidden}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;gap:12px;padding:2px 2px 4px}
+header svg{flex:none;width:44px;height:44px}
+.brand{font-size:11px;letter-spacing:.22em;color:var(--gold);font-weight:700}
+h1{margin:0;font-size:22px;line-height:1.15;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.col{display:flex;flex-direction:column;gap:14px}
+.col>.field,.col>.presets,.col>.msg{flex:none}
+.model{display:flex;flex-direction:column;gap:10px}
+.model h2{margin:0;font-size:19px;font-weight:800;overflow-wrap:anywhere}
+.model h2 small{font-size:12px;font-weight:700;color:var(--mut);margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600}
+.chip b{color:var(--tx);font-weight:700}
+.btn{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-weight:700;font-size:15px;padding:0 14px;cursor:pointer}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1b1305}
+.btn.ghost{background:transparent;color:var(--gold)}
+.btn:disabled{opacity:.5}
+.btn:active{filter:brightness(1.2)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{min-width:0}
+.field{flex:1 1 140px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--mut);font:inherit;font-weight:700;font-size:14.5px;height:38px;border-radius:9px;cursor:pointer;min-width:0}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1b1305}
+select,input[type=text]{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:17px;font-weight:700;padding:0 12px;outline:none;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px}
+input[type=text]:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e7b45e33}
+input.miss{border-color:var(--warn)}
+.inwrap{display:flex;gap:8px;align-items:stretch}
+.inbox{position:relative;flex:1;min-width:0}
+.inbox input{padding-right:44px}
+.unit{position:absolute;right:12px;top:0;height:46px;display:flex;align-items:center;color:var(--mut);font-weight:700;font-size:14px;pointer-events:none}
+.alt{font-size:12.5px;color:var(--mut);min-height:18px;padding-left:2px}
+.lock{flex:none;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.lock[aria-pressed=true]{background:#e7b45e22;border-color:var(--gold);color:var(--gold)}
+.lock svg{width:22px;height:22px}
+.zoomhead{display:flex;justify-content:space-between;align-items:baseline}
+.zoomhead .v{font-weight:800;font-size:17px;color:var(--gold)}
+input[type=range]{width:100%;height:36px;background:transparent;-webkit-appearance:none;appearance:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#3b4a63,#e7b45e)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#3b4a63,#e7b45e)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--gold);margin-top:-11px;box-shadow:0 2px 8px #0008}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--gold)}
+input[type=range]:disabled{opacity:.4}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.presets{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.presets::-webkit-scrollbar{display:none}
+.presets button{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.presets button.on{background:var(--gold);border-color:var(--gold);color:#1b1305}
+.presets .cus{color:var(--mut);font-weight:600;font-size:13px;display:flex;align-items:center;padding:0 4px;flex:none;white-space:nowrap}
+.msg{border-radius:12px;padding:9px 12px;font-size:13.5px;line-height:1.35;display:none}
+.msg.show{display:block}
+.msg.warn{background:#ffb25e1c;border:1px solid #ffb25e66;color:var(--warn)}
+.msg.info{background:#6aa6ff18;border:1px solid #6aa6ff55;color:#b6d3ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.stat.full{grid-column:1/-1}
+.stat .k{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.stat .v{font-size:19px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+.stat .s{font-size:12.5px;color:var(--mut);margin-top:1px;overflow-wrap:anywhere}
+.stat .acts{display:flex;gap:6px;margin-top:8px}
+.stat .acts button{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);background:#101722;color:var(--gold);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.stat .acts button:active{background:var(--gold);color:#1b1305}
+h3{margin:0 0 8px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+svg.dia{display:block;width:100%;height:auto}
+.dia text{font:600 11.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;fill:var(--tx)}
+.dia .m{fill:var(--mut)}
+.dia .g{fill:var(--gold)}
+.foot{font-size:12px;color:var(--mut);line-height:1.5;padding:2px 4px}
+[hidden]{display:none!important}
+.find{display:flex;flex-direction:column;gap:12px}
+.srow{display:flex;gap:8px}
+.srow input{flex:1}
+.status{font-size:13.5px;color:var(--mut)}
+.res{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:7px}
+.res.best{border-color:var(--gold)}
+.res .t{font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.res .d{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+.res .d a{color:var(--blue)}
+.res .sn{font-size:13px;color:var(--mut);line-height:1.35}
+.ed{display:flex;flex-direction:column;gap:12px}
+.ed .note{font-size:13px;color:var(--warn);background:#ffb25e12;border:1px solid #ffb25e44;border-radius:12px;padding:8px 11px}
+.ed .note a{color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.stat select{height:38px;font-size:15px;margin-top:6px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
+.kv:first-child{border-top:0}
+.kv span:first-child{color:var(--mut)}
+.kv b{text-align:right;overflow-wrap:anywhere}
+.kv.hl b{color:var(--gold)}
+.hint{font-size:12.5px;color:var(--mut)}
+@media(max-width:360px){h1{font-size:19px}.stat .v{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#10192a"/><path d="M14 34 L56 18 L56 50 Z" fill="#e7b45e" opacity=".22"/><rect x="8" y="26" width="26" height="16" rx="4" fill="#e7b45e"/><circle cx="30" cy="34" r="5.5" fill="#10192a"/><circle cx="30" cy="34" r="3" fill="#6aa6ff"/><rect x="12" y="42" width="3" height="4" fill="#e7b45e"/><rect x="27" y="42" width="3" height="4" fill="#e7b45e"/><rect x="56" y="14" width="3" height="40" rx="1.5" fill="#eef1f6"/></svg>
+    <div><div class="brand">AUDIO NATION</div><h1>Throw Calculator</h1></div>
+  </header>
+
+  <section class="card model">
+    <h2 id="m-name">ViewSonic PX704HD</h2>
+    <div class="chips" id="m-chips"></div>
+    <button class="btn gold" id="b-find">Search another projector</button>
+  </section>
+
+  <section class="card find" id="finder" hidden>
+    <h3 style="margin:0">Find a projector</h3>
+    <div class="srow"><input type="text" id="q" placeholder="Model, e.g. Sony VPL-XW5000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Projector model"><button class="btn gold" id="b-go">Search</button></div>
+    <div class="status" id="s-status">Type a model name. The search reads the web for its throw ratio and lens offset or shift.</div>
+    <div id="s-results" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div id="s-mine" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="row"><button class="btn" id="b-manual" style="flex:1">Enter specs manually</button><button class="btn ghost" id="b-close-find" style="flex:none">Close</button></div>
+  </section>
+
+  <section class="card ed" id="editor" hidden>
+    <h3 style="margin:0">Check the specs</h3>
+    <div class="note" id="e-note"></div>
+    <div class="field"><div class="lbl">Projector name</div><input type="text" id="e-name" autocomplete="off" aria-label="Projector name"></div>
+    <div class="two">
+      <div><div class="lbl">Throw ratio min (wide)</div><input type="text" id="e-trmin" inputmode="decimal" autocomplete="off" aria-label="Throw ratio minimum"></div>
+      <div><div class="lbl">Throw ratio max (tele)</div><input type="text" id="e-trmax" inputmode="decimal" autocomplete="off" aria-label="Throw ratio maximum"></div>
+    </div>
+    <div class="two">
+      <div><div class="lbl">Native panel shape</div>
+        <select id="e-na" aria-label="Native panel shape"><option value="16:9">16:9</option><option value="16:10">16:10</option><option value="4:3">4:3</option></select></div>
+      <div><div class="lbl">Brightness (lumens)</div><input type="text" id="e-lm" inputmode="numeric" autocomplete="off" placeholder="optional" aria-label="Brightness in lumens"></div>
+    </div>
+    <div class="field"><div class="lbl">Lens position</div>
+      <div class="seg" id="e-kind"><button data-v="fixed" aria-pressed="true">Fixed offset</button><button data-v="shift" aria-pressed="false">Lens shift</button></div></div>
+    <div class="two" id="e-fixed">
+      <div><div class="lbl">Offset %</div><input type="text" id="e-off" inputmode="decimal" autocomplete="off" placeholder="e.g. 115" aria-label="Offset percent"></div>
+      <div><div class="lbl">&plusmn; tolerance %</div><input type="text" id="e-tol" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Offset tolerance"></div>
+    </div>
+    <div class="two" id="e-shift" hidden>
+      <div><div class="lbl">Shift up %</div><input type="text" id="e-up" inputmode="decimal" autocomplete="off" placeholder="e.g. 80" aria-label="Lens shift up percent"></div>
+      <div><div class="lbl">Shift down %</div><input type="text" id="e-down" inputmode="decimal" autocomplete="off" placeholder="e.g. 80" aria-label="Lens shift down percent"></div>
+    </div>
+    <div class="msg" id="e-msg" role="alert"></div>
+    <div class="row"><button class="btn gold" id="e-use" style="flex:1">Use this projector</button><button class="btn" id="e-save" style="flex:1">Use and save</button></div>
+    <button class="btn ghost" id="e-cancel">Cancel</button>
+  </section>
+
+  <section class="card col">
+    <div class="row">
+      <div class="field"><div class="lbl">Distance unit</div>
+        <div class="seg" id="seg-du"><button data-v="ft" aria-pressed="true">Feet</button><button data-v="m" aria-pressed="false">Metres</button></div></div>
+      <div class="field"><div class="lbl">Size unit</div>
+        <div class="seg" id="seg-su"><button data-v="in" aria-pressed="true">Inches</button><button data-v="cm" aria-pressed="false">cm</button></div></div>
+    </div>
+    <div class="row">
+      <div class="field"><div class="lbl">Mounting</div>
+        <div class="seg" id="seg-mount"><button data-v="ceiling" aria-pressed="true">Ceiling</button><button data-v="table" aria-pressed="false">Table</button></div></div>
+      <div class="field"><div class="lbl" id="l-asp">Screen shape</div>
+        <select id="asp" aria-labelledby="l-asp"><option value="16:9">16:9</option><option value="16:10">16:10</option><option value="4:3">4:3</option><option value="2.35:1">2.35:1 scope</option></select></div>
+    </div>
+    <div class="field"><div class="lbl">Size is measured as</div>
+      <div class="seg" id="seg-basis"><button data-v="diag" aria-pressed="true">Diagonal</button><button data-v="width" aria-pressed="false">Width</button><button data-v="height" aria-pressed="false">Height</button></div></div>
+
+    <div class="field">
+      <div class="lbl" id="l-size">Image size</div>
+      <div class="inwrap">
+        <div class="inbox"><input type="text" id="size" inputmode="decimal" autocomplete="off" aria-labelledby="l-size"><span class="unit" id="u-size">in</span></div>
+        <button class="lock" id="lock-s" aria-pressed="false" aria-label="Lock image size" title="Lock image size: the zoom slider then changes the distance"></button>
+      </div>
+      <div class="alt" id="alt-size"></div>
+    </div>
+    <div class="presets" id="presets" aria-label="Standard diagonal sizes"></div>
+
+    <div class="field">
+      <div class="lbl" id="l-dist">Throw distance (lens to screen)</div>
+      <div class="inwrap">
+        <div class="inbox"><input type="text" id="dist" inputmode="decimal" autocomplete="off" aria-labelledby="l-dist"><span class="unit" id="u-dist">ft</span></div>
+        <button class="lock" id="lock-d" aria-pressed="false" aria-label="Lock throw distance" title="Lock distance: the zoom slider then changes the image size"></button>
+      </div>
+      <div class="alt" id="alt-dist"></div>
+    </div>
+
+    <div class="field">
+      <div class="zoomhead"><div class="lbl">Zoom lens</div><div class="v" id="trnow">1.55 : 1</div></div>
+      <input type="range" id="zoom" min="0" max="1000" step="1" value="500" aria-label="Zoom">
+      <div class="ends"><span id="z-lo">Wide</span><span id="z-hi">Tele</span></div>
+    </div>
+
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h3>Result</h3>
+    <div class="grid">
+      <div class="stat full"><div class="k">Image</div><div class="v" id="r-img"></div><div class="s" id="r-img2"></div></div>
+      <div class="stat full"><div class="k">Distance range for this image</div><div class="v" id="r-drange"></div><div class="s" id="r-drange2"></div>
+        <div class="acts"><button id="b-near">Closest</button><button id="b-far">Farthest</button></div></div>
+      <div class="stat full"><div class="k">Image range at this distance</div><div class="v" id="r-srange"></div><div class="s" id="r-srange2"></div>
+        <div class="acts"><button id="b-small">Smallest</button><button id="b-big">Largest</button></div></div>
+      <div class="stat full"><div class="k" id="r-off-k">Lens position</div><div class="v" id="r-off"></div><div class="s" id="r-off2"></div></div>
+      <div class="stat" id="st-bright"><div class="k">Screen brightness</div><div class="v" id="r-fl"></div><div class="s" id="r-fl2"></div>
+        <select id="gain" aria-label="Screen gain"><option value="0.8">Gain 0.8</option><option value="1" selected>Gain 1.0</option><option value="1.3">Gain 1.3</option><option value="1.5">Gain 1.5</option></select></div>
+      <div class="stat" id="st-seat"><div class="k">Seating distance</div><div class="v" id="r-seat"></div><div class="s" id="r-seat2"></div></div>
+    </div>
+  </section>
+
+  <section class="card col install">
+    <h3 style="margin:0">Install planner</h3>
+    <div class="hint" id="ip-hint">Enter the room height and where the screen sits to get the mounting height of the lens.</div>
+    <div class="row">
+      <div class="field"><div class="lbl" id="l-ceil">Ceiling height</div>
+        <div class="inbox"><input type="text" id="ceilh" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" aria-labelledby="l-ceil"><span class="unit" id="u-ceil">ft</span></div></div>
+      <div class="field"><div class="lbl" id="l-scrb">Screen bottom</div>
+        <div class="inbox"><input type="text" id="scrb" inputmode="decimal" autocomplete="off" placeholder="from floor, e.g. 2.5" aria-labelledby="l-scrb"><span class="unit" id="u-scrb">ft</span></div></div>
+    </div>
+    <div id="ip-out"></div>
+  </section>
+
+  <section class="card"><h3>Side view</h3><svg class="dia" id="svg-side" role="img" aria-label="Side view diagram"></svg></section>
+  <section class="card"><h3>Screen</h3><svg class="dia" id="svg-front" role="img" aria-label="Screen diagram"></svg></section>
+  <button class="btn gold" id="b-share" style="width:100%">Share / copy this setup</button>
+  <div class="msg" id="share-msg" role="status"></div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var IN=.0254,FT=.3048;
+var ASP={"16:9":16/9,"16:10":1.6,"4:3":4/3,"2.35:1":2.35};
+var NATIVE={"16:9":16/9,"16:10":1.6,"4:3":4/3};
+var PRESETS=[110,120,133,150,170,180];
+var KEY="an-throw-v2",KEYM="an-throw-models";
+
+var BUILTIN={id:"px704hd",name:"ViewSonic PX704HD",trMin:1.48,trMax:1.62,na:16/9,offKind:"fixed",offPct:132,offTol:10,offLo:.22,offHi:.42,offNom:.32,
+  res:"1920×1080",lumens:"4000",zoomTxt:"1.1× zoom",minDist:1,maxDist:10,minDiag:30,maxDiag:300,
+  source:"ViewSonic PX704HD datasheet: throw ratio 1.48–1.62:1, 1.1× optical zoom, vertical offset 132% ±10%, image 30″–300″, distance 1–10 m, 100″ at 3.28 m. The ProjectorCentral page for this model does not publish throw numbers.",
+  note:"Discontinued"};
+var M=BUILTIN;
+var S={du:"ft",su:"in",asp:"16:9",basis:"diag",mount:"ceiling",lockD:false,lockS:false,z:.5,WP:0,modelId:"px704hd",gain:1,ceilH:null,scrB:null};
+
+function $(id){return document.getElementById(id);}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function asp(){return ASP[S.asp];}
+function NA(){return M.na;}
+function nf(n,d){return Number(n).toFixed(d);}
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+/* ---------- geometry (all metres) ---------- */
+function tr(z){return M.trMin+(z==null?S.z:z)*(M.trMax-M.trMin);}
+function dist(){return tr()*S.WP;}
+/* WP = width of the full native-shape panel image. Wider screens use its full width, narrower ones its full height. */
+function imgFromWP(wp,a){a=a||asp();var W,H;if(a>=NA()){W=wp;H=W/a;}else{H=wp/NA();W=H*a;}return {W:W,H:H,diag:Math.sqrt(W*W+H*H)};}
+function wpFromImg(W,H,a){a=a||asp();return a>=NA()?W:H*NA();}
+function wpFromDiag(d,a){a=a||asp();var k=Math.sqrt(1+a*a);return wpFromImg(d*a/k,d/k,a);}
+function wpFromBasis(basis,v){
+  var a=asp(),W,H;
+  if(basis==="width"){W=v;H=W/a;}else if(basis==="height"){H=v;W=H*a;}else{var k=Math.sqrt(1+a*a);W=v*a/k;H=v/k;}
+  return wpFromImg(W,H,a);
+}
+function basisVal(basis,img){return basis==="width"?img.W:basis==="height"?img.H:img.diag;}
+function fixedLens(){return Math.abs(M.trMax-M.trMin)<1e-9;}
+
+/* ---------- formatting ---------- */
+function ftIn(m){var tot=Math.round(m/IN),ft=Math.floor(tot/12),i=tot-ft*12;return ft+"′ "+i+"″";}
+function inch(m){var v=Math.round(m/IN*10)/10;return v%1===0?String(v):v.toFixed(1);}
+function dMain(m){return S.du==="ft"?nf(m/FT,2)+" ft":nf(m,2)+" m";}
+function dAlt(m){return S.du==="ft"?nf(m,2)+" m":nf(m/FT,2)+" ft · "+ftIn(m);}
+function sMain(m){return S.su==="in"?inch(m)+"″":Math.round(m*100)+" cm";}
+function sAlt(m){return S.su==="in"?Math.round(m*100)+" cm":inch(m)+"″";}
+function dInputVal(m){return S.du==="ft"?nf(m/FT,2):nf(m,2);}
+function sInputVal(m){return S.su==="in"?inch(m):String(Math.round(m*100));}
+function val(m,t,alt){var d=t==="d"?(alt?S.du==="m":S.du==="ft"):(alt?S.su==="cm":S.su==="in");
+  if(t==="d")return d?nf(m/FT,2):nf(m,2);return d?inch(m):String(Math.round(m*100));}
+function unitOf(t,alt){if(t==="d")return (alt?S.du==="m":S.du==="ft")?" ft":" m";return (alt?S.su==="cm":S.su==="in")?"″":" cm";}
+function rng(a,b,t,alt){if(Math.abs(a-b)<1e-6)return val(a,t,alt)+unitOf(t,alt);return val(a,t,alt)+" – "+val(b,t,alt)+unitOf(t,alt);}
+function parseNum(s){s=String(s).replace(",",".").replace(/[^0-9.]/g,"");var n=parseFloat(s);return isFinite(n)?n:NaN;}
+function dFromInput(v){return S.du==="ft"?v*FT:v;}
+function sFromInput(v){return S.su==="in"?v*IN:v/100;}
+function basisName(){return S.basis==="width"?"width":S.basis==="height"?"height":"diagonal";}
+
+/* ---------- persistence ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify({du:S.du,su:S.su,asp:S.asp,basis:S.basis,mount:S.mount,lockD:S.lockD,lockS:S.lockS,z:S.z,WP:S.WP,modelId:S.modelId,gain:S.gain,ceilH:S.ceilH,scrB:S.scrB}));}catch(e){}}
+function validModel(m){return m&&typeof m.name==="string"&&m.trMin>0&&m.trMax>=m.trMin&&m.trMax<12&&m.na>1&&m.na<2&&isFinite(m.offLo)&&isFinite(m.offHi)&&isFinite(m.offNom);}
+function mine(){try{var a=JSON.parse(localStorage.getItem(KEYM)||"[]");return Array.isArray(a)?a.filter(validModel):[];}catch(e){return [];}}
+function saveMine(a){try{localStorage.setItem(KEYM,JSON.stringify(a));}catch(e){}}
+function findModel(id){if(id===BUILTIN.id)return BUILTIN;var a=mine();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function load(){
+  var j=null;try{j=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
+  if(!j)return;
+  if(j.du==="ft"||j.du==="m")S.du=j.du;
+  if(j.su==="in"||j.su==="cm")S.su=j.su;
+  if(ASP[j.asp])S.asp=j.asp;
+  if(j.basis==="diag"||j.basis==="width"||j.basis==="height")S.basis=j.basis;
+  if(j.mount==="table"||j.mount==="ceiling")S.mount=j.mount;
+  S.lockD=j.lockD===true;S.lockS=j.lockS===true;
+  if(typeof j.z==="number"&&j.z>=0&&j.z<=1)S.z=j.z;
+  if(typeof j.WP==="number"&&j.WP>.2&&j.WP<12)S.WP=j.WP;
+  if(typeof j.gain==="number"&&j.gain>=.5&&j.gain<=3)S.gain=j.gain;
+  if(typeof j.ceilH==="number"&&j.ceilH>.5&&j.ceilH<30)S.ceilH=j.ceilH;
+  if(typeof j.scrB==="number"&&j.scrB>=0&&j.scrB<30)S.scrB=j.scrB;
+  if(typeof j.modelId==="string"){var f=findModel(j.modelId);if(f){M=f;S.modelId=f.id;}}
+}
+
+/* ---------- messages ---------- */
+var msgTimer=null;
+function msg(text,kind){
+  var el=$("msg");
+  if(!text){el.className="msg";el.textContent="";return;}
+  el.textContent=text;el.className="msg show "+(kind||"info");
+  clearTimeout(msgTimer);msgTimer=setTimeout(checkLimits,5000);
+}
+function dMainRange(a,b){return S.du==="ft"?nf(a/FT,1)+"–"+nf(b/FT,1)+" ft":a+"–"+b+" m";}
+function checkLimits(){
+  var D=dist(),dd=imgFromWP(S.WP,NA()).diag/IN,out=[],el=$("msg");
+  if(M.minDist&&(D<M.minDist-1e-6||D>M.maxDist+1e-6))out.push("throw distance is outside the stated "+dMainRange(M.minDist,M.maxDist)+" range");
+  if(M.minDiag&&(dd<M.minDiag-.05||dd>M.maxDiag+.05))out.push("image size is outside the stated "+M.minDiag+"″–"+M.maxDiag+"″ range");
+  if(out.length){el.textContent="Note: "+out.join(" and ")+".";el.className="msg show warn";}
+  else{el.className="msg";el.textContent="";}
+}
+
+/* ---------- actions ---------- */
+function setDistance(m){ /* zoom stays, image size follows */
+  if(!(m>0)||m>60){msg("Enter a valid throw distance.","warn");render();return;}
+  var w=m/tr();if(w<.15||w>16){msg("That distance gives an unrealistic image size for this lens.","warn");render();return;}
+  S.WP=w;msg("");finish();
+}
+function setSize(basis,m){ /* zoom stays, distance follows */
+  if(!(m>0)||m>60){msg("Enter a valid image size.","warn");render();return;}
+  var w=wpFromBasis(basis,m);if(w<.15||w>16){msg("That image size is outside what this projector can do.","warn");render();return;}
+  S.WP=w;msg("");finish();
+}
+function setZoom(z){
+  if((S.lockD&&S.lockS)||fixedLens())return;
+  z=clamp(z,0,1);
+  if(S.lockD){var D=dist();S.z=z;S.WP=D/tr();}   /* distance held: image size changes */
+  else{S.z=z;}                                    /* size held: distance changes */
+  finish(true);
+}
+function setDiagInches(n){S.WP=wpFromDiag(n*IN);msg("");finish();}
+function atRange(which){
+  var D=dist(),w=S.WP;
+  if(which==="near"){S.z=0;S.WP=w;}
+  else if(which==="far"){S.z=1;S.WP=w;}
+  else if(which==="big"){S.z=0;S.WP=D/M.trMin;}
+  else if(which==="small"){S.z=1;S.WP=D/M.trMax;}
+  msg("");finish();
+}
+function finish(fromSlider){save();render(fromSlider);checkLimits();}
+
+/* ---------- render ---------- */
+var LOCK_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" fill-opacity=".2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+var LOCK_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg>';
+function setSeg(id,v){var b=$(id).querySelectorAll("button");for(var i=0;i<b.length;i++)b[i].setAttribute("aria-pressed",b[i].getAttribute("data-v")===v?"true":"false");}
+function isShift(){return M.offHi-M.offLo>.3;}
+function nameOf(v){for(var k in NATIVE)if(Math.abs(NATIVE[k]-v)<.01)return k;return nf(v,2)+":1";}
+/* o = how far the lens centre sits from the picture edge nearest to it, as a fraction of picture height.
+   Table mount: o>0 means the lens is BELOW the bottom edge. Ceiling mount (upside down): o>0 means ABOVE the top edge. */
+function lensRel(o,Hp,ceil){
+  var near=ceil?"top":"bottom";
+  if(Math.abs(o)<.005)return "level with the "+near+" edge";
+  var up=ceil?(o>0):(o<0);
+  return sMain(Math.abs(o)*Hp)+(up?" above":" below")+" the "+near+" edge";
+}
+function offsetNote(Hp,ceil){
+  var near=ceil?"top":"bottom";
+  if(isShift()){
+    return {k:(ceil?"Ceiling":"Table")+" mount \u00b7 lens shift range",
+      v:"Lens centre from "+lensRel(M.offLo,Hp,ceil)+" to "+lensRel(M.offHi,Hp,ceil),
+      s:"With the lens shift centred, the lens sits at the middle of the picture height. Use the shift to move the picture up or down, so the mounting height does not have to be exact."};
+  }
+  var nomV=M.offNom*Hp,rel=ceil?"above":"below";
+  var out={k:(ceil?"Ceiling":"Table")+" mount \u00b7 lens centre "+rel+" the "+near+" edge of the picture"};
+  out.v=Math.abs(M.offNom)<.005?"level (0)":(nomV<0?"\u2212":"")+sMain(Math.abs(nomV))+" ("+sAlt(Math.abs(nomV))+")";
+  out.s=(M.offHi-M.offLo>1e-6?"Range "+sMain(M.offLo*Hp)+" \u2013 "+sMain(M.offHi*Hp)+" ("+Math.round(M.offLo*100)+"\u2013"+Math.round(M.offHi*100)+"% of picture height). ":"Fixed offset, "+Math.round((1+M.offNom)*100)+"%. ")+
+    (ceil?"Upside-down: the top edge of the picture is this far below the lens centre.":"The picture sits above the lens; the lens is lower than the bottom edge by this amount.");
+  return out;
+}
+function render(fromSlider){
+  var D=dist(),img=imgFromWP(S.WP),a=asp();
+  setSeg("seg-du",S.du);setSeg("seg-su",S.su);setSeg("seg-mount",S.mount);setSeg("seg-basis",S.basis);
+  $("asp").value=S.asp;
+  var act=document.activeElement;
+  if(act!==$("dist"))$("dist").value=dInputVal(D);
+  if(act!==$("size"))$("size").value=sInputVal(basisVal(S.basis,img));
+  $("u-dist").textContent=S.du==="ft"?"ft":"m";
+  $("u-size").textContent=S.su==="in"?"in":"cm";
+  $("l-size").textContent="Image size · "+basisName();
+  $("alt-dist").textContent=S.du==="ft"?dAlt(D)+" · "+ftIn(D):dAlt(D);
+  $("alt-size").textContent=sAlt(basisVal(S.basis,img))+" "+basisName()+(S.basis!=="diag"?"  ·  diagonal "+sMain(img.diag)+" / "+sAlt(img.diag):"");
+  var ld=$("lock-d"),ls=$("lock-s");
+  ld.setAttribute("aria-pressed",S.lockD);ls.setAttribute("aria-pressed",S.lockS);
+  ld.innerHTML=S.lockD?LOCK_ON:LOCK_OFF;ls.innerHTML=S.lockS?LOCK_ON:LOCK_OFF;
+  var z=$("zoom");z.disabled=(S.lockD&&S.lockS)||fixedLens();
+  if(!fromSlider)z.value=Math.round(S.z*1000);
+  $("trnow").textContent=nf(tr(),3)+" : 1";
+  $("z-lo").textContent=fixedLens()?"Fixed lens":"Wide · "+nf(M.trMin,2);
+  $("z-hi").textContent=fixedLens()?"":"Tele · "+nf(M.trMax,2);
+  var dd=imgFromWP(S.WP,asp()).diag/IN,bs=$("presets").querySelectorAll("button");
+  for(var i=0;i<bs.length;i++)bs[i].className=Math.abs(+bs[i].getAttribute("data-n")-dd)<.5?"on":"";
+  $("r-img").textContent=sMain(img.diag)+" diagonal ("+sAlt(img.diag)+")";
+  $("r-img2").textContent=S.asp+" · "+sMain(img.W)+" wide × "+sMain(img.H)+" high  ("+sAlt(img.W)+" × "+sAlt(img.H)+")";
+  var d0=M.trMin*S.WP,d1=M.trMax*S.WP;
+  $("r-drange").textContent=rng(d0,d1,"d",false);
+  $("r-drange2").textContent=rng(d0,d1,"d",true);
+  var i0=imgFromWP(D/M.trMax),i1=imgFromWP(D/M.trMin);
+  $("r-srange").textContent=rng(i0.diag,i1.diag,"s",false);
+  $("r-srange2").textContent=rng(i0.diag,i1.diag,"s",true)+" diagonal";
+  var Hp=S.WP/NA(),ceil=S.mount==="ceiling",on=offsetNote(Hp,ceil);
+  $("r-off-k").textContent=on.k;$("r-off").textContent=on.v;
+  $("r-off2").textContent=on.s+(Math.abs(a-NA())>.005?" Measured from the full "+nameOf(NA())+" projection area.":"");
+  drawSide(D,img,Hp);drawFront(img);
+  renderExtras(D,img,Hp,ceil);renderInstall(img,Hp,ceil);
+}
+
+function drawSide(D,img,Hp){
+  var svg=$("svg-side"),ceil=S.mount==="ceiling",sg=ceil?-1:1;
+  var Hi=img.H,yb=M.offNom*Hp+(Hp-Hi)/2,yt=yb+Hi;      /* picture edges above the lens axis, in table terms */
+  var bL=.34,bH=.13,bTop=bH*.3,bBot=-bH*.7;            /* projector body: lens near its top (table) */
+  var pts=[0,bTop,bBot,yb,yt].map(function(y){return sg*y;});
+  var vmax=Math.max.apply(null,pts),vmin=Math.min.apply(null,pts);
+  var VW=340,padL=14,padR=62,padT=30,padB=50;
+  var ex0=-bL-.02,wx=D-ex0;
+  var sc=Math.min((VW-padL-padR)/wx,230/(vmax-vmin));
+  function X(x){return padL+(x-ex0)*sc;}
+  function Y(y){return padT+(vmax-sg*y)*sc;}
+  var ly=Y(0),pTop=Y(yt),pBot=Y(yb),sx=X(D);
+  var h='';
+  h+='<rect x="'+sx+'" y="'+Math.min(pTop,pBot)+'" width="5" height="'+Math.abs(pBot-pTop)+'" rx="2" fill="#eef1f6"/>';
+  h+='<polygon points="'+X(0)+','+ly+' '+sx+','+pTop+' '+sx+','+pBot+'" fill="#e7b45e" fill-opacity=".16" stroke="#e7b45e" stroke-opacity=".7" stroke-width="1.2"/>';
+  var bt=Math.min(Y(bTop),Y(bBot)),bh=Math.abs(Y(bTop)-Y(bBot));
+  h+='<rect x="'+X(-bL)+'" y="'+bt+'" width="'+(bL*sc)+'" height="'+bh+'" rx="'+Math.max(2,bh*.2)+'" fill="#27344b" stroke="#6aa6ff" stroke-width="1.2"/>';
+  h+='<circle cx="'+X(0)+'" cy="'+ly+'" r="'+Math.max(3,bh*.28)+'" fill="#10192a" stroke="#e7b45e" stroke-width="1.5"/>';
+  h+='<line x1="'+X(0)+'" y1="'+ly+'" x2="'+sx+'" y2="'+ly+'" stroke="#93a0b5" stroke-width="1" stroke-dasharray="4 4"/>';
+  var mx=sx+11;
+  h+='<line x1="'+mx+'" y1="'+ly+'" x2="'+mx+'" y2="'+pBot+'" stroke="#6aa6ff" stroke-width="1.5"/>';
+  h+='<line x1="'+(mx-4)+'" y1="'+ly+'" x2="'+(mx+4)+'" y2="'+ly+'" stroke="#6aa6ff" stroke-width="1.5"/><line x1="'+(mx-4)+'" y1="'+pBot+'" x2="'+(mx+4)+'" y2="'+pBot+'" stroke="#6aa6ff" stroke-width="1.5"/>';
+  h+='<text x="'+(mx+7)+'" y="'+(((ly+pBot)/2)+4)+'" style="fill:#6aa6ff">'+esc(isShift()?"centred":(yb<0?"\u2212":"")+sMain(Math.abs(yb)))+'</text>';
+  h+='<text class="g" text-anchor="end" x="'+(sx-8)+'" y="'+(((pTop+pBot)/2)+4)+'">'+esc(sMain(Hi))+'</text>';
+  var nm=M.name.length>16?M.name.slice(0,15)+"…":M.name;
+  h+='<text class="m" text-anchor="start" x="'+X(-bL)+'" y="'+(bt-6)+'">'+esc(nm)+'</text>';
+  var low=Math.max(Y(yt),Y(yb),Y(bBot),Y(bTop),ly)+16;
+  h+='<line x1="'+X(0)+'" y1="'+low+'" x2="'+sx+'" y2="'+low+'" stroke="#e7b45e" stroke-width="1.5"/>';
+  h+='<line x1="'+X(0)+'" y1="'+(low-5)+'" x2="'+X(0)+'" y2="'+(low+5)+'" stroke="#e7b45e" stroke-width="1.5"/><line x1="'+sx+'" y1="'+(low-5)+'" x2="'+sx+'" y2="'+(low+5)+'" stroke="#e7b45e" stroke-width="1.5"/>';
+  h+='<text class="g" text-anchor="middle" x="'+((X(0)+sx)/2)+'" y="'+(low+19)+'">'+esc(dMain(D))+' throw distance</text>';
+  var VH=Math.round(low+28);
+  svg.setAttribute("viewBox","0 0 "+VW+" "+VH);svg.innerHTML=h;
+  svg.setAttribute("aria-label","Side view, "+(ceil?"ceiling":"table")+" mount: "+dMain(D)+" throw distance.");
+}
+function drawFront(img){
+  var svg=$("svg-front"),VW=340,maxW=250,maxH=170;
+  var sc=Math.min(maxW/img.W,maxH/img.H),w=img.W*sc,h2=img.H*sc,x0=(VW-w)/2,y0=24,VH=Math.round(h2+y0+34);
+  var s='';
+  s+='<rect x="'+x0+'" y="'+y0+'" width="'+w+'" height="'+h2+'" rx="3" fill="#2b3a55" stroke="#e7b45e" stroke-width="2"/>';
+  s+='<line x1="'+x0+'" y1="'+(y0+h2)+'" x2="'+(x0+w)+'" y2="'+y0+'" stroke="#e7b45e" stroke-width="1.2" stroke-dasharray="5 4"/>';
+  s+='<text class="g" text-anchor="middle" x="'+(x0+w/2)+'" y="'+(y0-8)+'">'+esc(sMain(img.W))+' wide</text>';
+  s+='<text class="g" text-anchor="middle" transform="translate('+(x0-9)+','+(y0+h2/2)+') rotate(-90)">'+esc(sMain(img.H))+' high</text>';
+  s+='<rect x="'+(x0+w/2-62)+'" y="'+(y0+h2/2-12)+'" width="124" height="24" rx="12" fill="#0d121a" fill-opacity=".82"/><text text-anchor="middle" x="'+(x0+w/2)+'" y="'+(y0+h2/2+4)+'">'+esc(sMain(img.diag))+' diagonal</text>';
+  s+='<text class="m" text-anchor="middle" x="'+(x0+w/2)+'" y="'+(y0+h2+22)+'">'+esc(sAlt(img.W)+" × "+sAlt(img.H)+" · "+S.asp)+'</text>';
+  svg.setAttribute("viewBox","0 0 "+VW+" "+VH);svg.innerHTML=s;
+}
+
+
+/* ---------- extras: brightness, seating, install planner, share ---------- */
+function lumensNum(){var n=parseFloat(String(M.lumens||"").replace(/[^0-9.]/g,""));return isFinite(n)&&n>0?n:null;}
+function renderExtras(D,img,Hp,ceil){
+  var lm=lumensNum(),sb=$("st-bright");
+  sb.hidden=!lm;$("st-seat").className="stat"+(lm?"":" full");
+  if(lm){
+    var area=img.W*img.H,lux=lm/area,nits=lux*S.gain/Math.PI,fl=nits/3.426;
+    $("r-fl").textContent="≈ "+Math.round(fl)+" fL";
+    $("r-fl2").textContent=Math.round(nits)+" nits · "+Math.round(lux)+" lux";
+    $("gain").value=String(S.gain);
+  }
+  var near=img.W/(2*Math.tan(20*Math.PI/180)),far=img.W/(2*Math.tan(15*Math.PI/180));
+  $("r-seat").textContent=rng(near,far,"d",false);
+  $("r-seat2").textContent=rng(near,far,"d",true)+" · 30°–40° view";
+}
+function hStr(m){return S.du==="ft"?nf(m/FT,2)+" ft ("+ftIn(m)+")":nf(m,2)+" m";}
+function hRange(a,b){var lo=Math.min(a,b),hi=Math.max(a,b);if(hi-lo<.004)return hStr(lo);return S.du==="ft"?nf(lo/FT,2)+" – "+nf(hi/FT,2)+" ft":nf(lo,2)+" – "+nf(hi,2)+" m";}
+function kv(k,v,hl,sub){return '<div class="kv'+(hl?' hl':'')+'"><span>'+esc(k)+'</span><b>'+esc(v)+(sub?'<br><small style="color:var(--mut);font-weight:600">'+esc(sub)+'</small>':'')+'</b></div>';}
+function installCalc(img,Hp,ceil){
+  if(S.scrB==null)return null;
+  var Hi=img.H,lead=(Hp-Hi)/2;
+  function lens(o){var e=o*Hp+lead;return ceil?S.scrB+Hi+e:S.scrB-e;}
+  var a=lens(M.offLo),b=lens(M.offHi),nom=lens(M.offNom);
+  var r={bottom:S.scrB,top:S.scrB+Hi,lo:Math.min(a,b),hi:Math.max(a,b),nom:nom,warn:[]};
+  if(S.ceilH!=null){
+    r.dropLo=S.ceilH-r.hi;r.dropHi=S.ceilH-r.lo;r.dropNom=S.ceilH-nom;
+    if(r.top>S.ceilH+.001)r.warn.push("The screen top ("+hStr(r.top)+") is above the ceiling height. Choose a smaller image or lower the screen.");
+    if(ceil&&r.dropHi<0)r.warn.push("The lens would sit above the ceiling. Lower the screen or choose a smaller image.");
+    else if(ceil&&r.dropLo<0)r.warn.push("Part of the lens range is above the ceiling: use the lower end of the lens position.");
+  }
+  if(r.lo<0)r.warn.push("The lens would be below the floor. Raise the screen.");
+  return r;
+}
+function renderInstall(img,Hp,ceil){
+  var out=$("ip-out"),act=document.activeElement;
+  function fv(m){return m==null?"":String(+(S.du==="ft"?m/FT:m).toFixed(2));}
+  if(act!==$("ceilh"))$("ceilh").value=fv(S.ceilH);
+  if(act!==$("scrb"))$("scrb").value=fv(S.scrB);
+  $("u-ceil").textContent=$("u-scrb").textContent=S.du==="ft"?"ft":"m";
+  var r=installCalc(img,Hp,ceil);
+  if(!r){out.innerHTML="";$("ip-hint").textContent="Enter where the bottom edge of the screen sits above the floor (and the ceiling height for a ceiling mount) to get the mounting height of the lens.";return;}
+  $("ip-hint").textContent="Heights are measured to the lens centre, not to the bracket or the top of the projector.";
+  var h=kv("Screen top edge",hStr(r.top));
+  var wide=r.hi-r.lo>.004;
+  h+=kv(ceil?"Lens centre height from floor":"Lens centre height (table / shelf)",wide?hRange(r.lo,r.hi):hStr(r.nom),!ceil||S.ceilH==null,wide?((isShift()?"shift centred: ":"nominal: ")+hStr(r.nom)):"");
+  if(ceil&&S.ceilH!=null){
+    h+=kv("Drop from ceiling to lens centre",wide?hRange(r.dropLo,r.dropHi):hStr(r.dropNom),true,wide?((isShift()?"shift centred: ":"nominal: ")+hStr(r.dropNom)):"");
+  }else if(ceil){h+='<div class="hint" style="padding-top:6px">Add the ceiling height to see how far the projector must hang down.</div>';}
+  r.warn.forEach(function(w){h+='<div class="msg show warn" style="margin-top:8px">'+esc(w)+'</div>';});
+  out.innerHTML=h;
+}
+function both(m,t){return t==="d"?(S.du==="ft"?nf(m/FT,2)+" ft ("+nf(m,2)+" m)":nf(m,2)+" m ("+nf(m/FT,2)+" ft)"):(S.su==="in"?inch(m)+"″ ("+Math.round(m*100)+" cm)":Math.round(m*100)+" cm ("+inch(m)+"″)");}
+function summary(){
+  var D=dist(),img=imgFromWP(S.WP),Hp=S.WP/NA(),ceil=S.mount==="ceiling",on=offsetNote(Hp,ceil),L=[];
+  L.push("Projector: "+M.name);
+  L.push("Screen: "+both(img.diag,"s")+" diagonal, "+S.asp+" ("+sMain(img.W)+" wide × "+sMain(img.H)+" high)");
+  L.push("Throw distance: "+both(D,"d")+" at zoom "+nf(tr(),2)+":1");
+  L.push("Distance range for this screen: "+rng(M.trMin*S.WP,M.trMax*S.WP,"d",false));
+  L.push("Mounting: "+(ceil?"ceiling":"table"));
+  L.push(on.k.replace(/^.*? · /,"")[0].toUpperCase()+on.k.replace(/^.*? · /,"").slice(1)+": "+on.v);
+  var r=installCalc(img,Hp,ceil);
+  if(r){
+    L.push("Screen bottom "+hStr(r.bottom)+", top "+hStr(r.top));
+    L.push("Lens centre height: "+(r.hi-r.lo>.004?hRange(r.lo,r.hi):hStr(r.nom)));
+    if(ceil&&S.ceilH!=null)L.push("Ceiling "+hStr(S.ceilH)+" → drop to lens centre: "+(r.hi-r.lo>.004?hRange(r.dropLo,r.dropHi):hStr(r.dropNom)));
+  }
+  var lm=lumensNum();if(lm){var fl=lm/(img.W*img.H)*S.gain/Math.PI/3.426;L.push("Brightness: about "+Math.round(fl)+" fL at gain "+S.gain+" (rated "+lm+" lumens)");}
+  L.push("Calculated with the Audio Nation Throw Calculator. Confirm on site before drilling.");
+  return L.join("\n");
+}
+function shareSetup(){
+  var text=summary(),box=$("share-msg");
+  function done(t){box.textContent=t;box.className="msg show info";setTimeout(function(){box.className="msg";},4000);}
+  function copy(){
+    function fallback(){var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done("Copied. Paste it into WhatsApp or a note.");}catch(e){done("Could not copy. Select the numbers on screen instead.");}document.body.removeChild(ta);}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){done("Copied. Paste it into WhatsApp or a note.");},fallback);else fallback();
+  }
+  if(navigator.share){navigator.share({title:"Projector setup – "+M.name,text:text}).catch(function(e){if(e&&e.name!=="AbortError")copy();});}else copy();
+}
+function commitOpt(el,key){
+  el.addEventListener("change",function(){
+    var t=el.value.trim();
+    if(t===""){S[key]=null;save();render();return;}
+    var v=parseNum(t);if(!isFinite(v)){render();return;}
+    var m=dFromInput(v);
+    if(m<0||m>30){msg("Enter a height between 0 and 30 m.","warn");render();return;}
+    if(key==="ceilH"&&m<1){msg("Enter the ceiling height, for example 10 ft.","warn");render();return;}
+    S[key]=m;save();render();
+  });
+  el.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();el.blur();}});
+  el.addEventListener("focus",function(){setTimeout(function(){try{el.select();}catch(x){}},0);});
+  el.addEventListener("blur",function(){render();});
+}
+
+/* ---------- model card ---------- */
+function chip(a,b){return '<span class="chip">'+esc(a)+(a&&b?' ':'')+(b?'<b>'+esc(b)+'</b>':'')+'</span>';}
+function renderModel(){
+  $("m-name").innerHTML=esc(M.name)+(M.note?' <small>'+esc(M.note)+'</small>':'');
+  var c='';
+  if(M.res)c+=chip("",M.res+" "+nameOf(M.na));else c+=chip("Panel",nameOf(M.na));
+  if(M.lumens)c+=chip("",M.lumens+" lumens");
+  c+=chip("Throw",fixedLens()?nf(M.trMin,2)+" : 1":nf(M.trMin,2)+" – "+nf(M.trMax,2)+" : 1");
+  c+=chip("",fixedLens()?"Fixed lens":(M.zoomTxt||nf(M.trMax/M.trMin,2)+"× zoom"));
+  if(isShift())c+=chip("Lens shift","↑"+Math.round((M.offHi+.5)*100)+"% ↓"+Math.round((-.5-M.offLo)*100)+"%");
+  else c+=chip("Offset",Math.round((1+M.offNom)*100)+"%"+(M.offHi-M.offLo>1e-6?" ±"+Math.round((M.offHi-M.offLo)/2*100)+"%":""));
+  $("m-chips").innerHTML=c;
+  $("foot").textContent=(M.source?"Source: "+M.source+" ":"")+"Throw ratio = distance ÷ image width. Brightness uses the rated lumens, which are a maximum; real picture modes give less (cinema reference is about 16 fL). Seating distance is for a 30°–40° viewing angle (SMPTE / THX guidance). Real installs vary a little with lens tolerance: allow ±3% and confirm on site before cutting or drilling. For screen shapes other than the projector's own, the picture is fitted inside the panel and the offset is measured from the full panel image.";
+}
+function useModel(m){
+  var old=imgFromWP(S.WP,asp()).diag;
+  M=m;S.modelId=m.id;S.z=.5;
+  S.WP=wpFromDiag(old);if(!(S.WP>.15))S.WP=wpFromDiag(120*IN);
+  S.lockD=false;S.lockS=false;msg("");
+  save();renderModel();render();checkLimits();
+}
+
+/* ---------- finder / editor ---------- */
+function show(id,on){$(id).hidden=!on;}
+function openFinder(){show("finder",true);show("editor",false);renderMine();setTimeout(function(){$("q").focus();},50);}
+function renderMine(){
+  var box=$("s-mine");box.innerHTML="";
+  var h=document.createElement("div");h.className="lbl";h.textContent="My projectors";box.appendChild(h);
+  [BUILTIN].concat(mine()).forEach(function(m){
+    var r=document.createElement("div");r.className="row";r.style.flexWrap="nowrap";
+    var b=document.createElement("button");b.className="btn";b.style.flex="1";b.style.textAlign="left";b.style.overflow="hidden";b.style.textOverflow="ellipsis";b.style.whiteSpace="nowrap";
+    b.textContent=m.name+(m.id===S.modelId?"  ✓":"");
+    b.addEventListener("click",function(){useModel(m);show("finder",false);});
+    r.appendChild(b);
+    if(m.id!==BUILTIN.id){var d=document.createElement("button");d.className="btn";d.style.flex="none";d.textContent="Delete";d.setAttribute("aria-label","Delete "+m.name);
+      d.addEventListener("click",function(){saveMine(mine().filter(function(k){return k.id!==m.id;}));if(S.modelId===m.id)useModel(BUILTIN);renderMine();});r.appendChild(d);}
+    box.appendChild(r);
+  });
+}
+function specChips(sp){
+  var c='';
+  if(sp.trMin)c+=chip("Throw",sp.trMax&&sp.trMax!==sp.trMin?sp.trMin+" – "+sp.trMax+" : 1":sp.trMin+" : 1");
+  if(sp.offPct)c+=chip("Offset",sp.offPct+"%"+(sp.offTol?" ±"+sp.offTol+"%":""));
+  if(sp.shiftUp!=null||sp.shiftDown!=null)c+=chip("Lens shift","↑"+(sp.shiftUp!=null?sp.shiftUp:"?")+"% ↓"+(sp.shiftDown!=null?sp.shiftDown:"?")+"%");
+  if(sp.zoom)c+=chip("Zoom",sp.zoom+"×");
+  if(sp.res)c+=chip("",sp.res);
+  if(sp.lumens)c+=chip("",sp.lumens+" lm");
+  return c||'<span class="chip">No specs found on this page</span>';
+}
+function renderResults(data){
+  var box=$("s-results");box.innerHTML="";
+  var any=false;
+  function card(title,sp,url,domain,sn,best){
+    var d=document.createElement("div");d.className="res"+(best?" best":"");
+    var t='<div class="t">'+esc(title)+'</div>';
+    if(domain)t+='<div class="d"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(domain)+'</a></div>';
+    t+='<div class="chips">'+specChips(sp)+'</div>';
+    if(sn)t+='<div class="sn">'+esc(sn)+'</div>';
+    d.innerHTML=t;
+    if(sp.trMin){var b=document.createElement("button");b.className="btn"+(best?" gold":"");b.textContent="Use these specs";b.addEventListener("click",function(){openEditor(sp,title,url,domain,data.query);});d.appendChild(b);}
+    box.appendChild(d);
+  }
+  if(data.merged&&data.merged.trMin){any=true;card("Best combined match for “"+data.query+"”",data.merged,null,null,"Combined from "+data.merged.from+" page"+(data.merged.from===1?"":"s")+".",true);}
+  (data.results||[]).forEach(function(r){if(r.specs&&r.specs.trMin){any=true;card(r.title,r.specs,r.url,r.domain,"",false);}});
+  var weak=(data.results||[]).filter(function(r){return !(r.specs&&r.specs.trMin);});
+  if(weak.length){
+    var d=document.createElement("div");d.className="res";
+    var h='<div class="lbl">Other pages (no throw ratio found)</div>';
+    weak.slice(0,5).forEach(function(r){h+='<div class="d"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title||r.domain)+'</a> · '+esc(r.domain)+'</div>';});
+    d.innerHTML=h;box.appendChild(d);
+  }
+  $("s-status").textContent=any?"Pick a result, check the numbers, then use it. Always confirm against the manufacturer's datasheet.":"No throw ratio found for that name. Try the exact model code, or enter the specs manually.";
+}
+function doSearch(){
+  var q=$("q").value.trim();
+  if(q.length<2){$("s-status").textContent="Type at least two letters of the model name.";return;}
+  var btn=$("b-go");btn.disabled=true;btn.textContent="Searching…";
+  $("s-status").textContent="Searching the web and reading spec pages for “"+q+"” — this can take up to 30 seconds…";
+  $("s-results").innerHTML="";
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var to=setTimeout(function(){if(ctl)ctl.abort();},55000);
+  fetch("api/search?q="+encodeURIComponent(q),{signal:ctl?ctl.signal:undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("Error "+r.status));return j;});})
+  .then(function(j){renderResults(j);})
+  .catch(function(e){$("s-status").textContent="Search did not work ("+(e&&e.name==="AbortError"?"timed out":(e&&e.message)||"offline")+"). You can still enter the specs manually.";})
+  .then(function(){clearTimeout(to);btn.disabled=false;btn.textContent="Search";});
+}
+function setKind(k){setSeg("e-kind",k);show("e-fixed",k==="fixed");show("e-shift",k==="shift");}
+var editorCtx={};
+function openEditor(sp,title,url,domain,query){
+  sp=sp||{};
+  show("finder",false);show("editor",true);
+  function f(id,v,req){var el=$(id);el.value=v==null?"":v;el.className=(req&&(v==null||v===""))?"miss":"";}
+  f("e-name",((query||title||"")+"").trim()||"My projector");
+  f("e-trmin",sp.trMin,true);f("e-trmax",sp.trMax||sp.trMin,true);f("e-lm",sp.lumens);
+  var na="16:9";if(sp.na){var best=1e9;Object.keys(NATIVE).forEach(function(k){var d=Math.abs(NATIVE[k]-sp.na);if(d<best){best=d;na=k;}});}
+  $("e-na").value=na;
+  var shift=(sp.shiftUp!=null||sp.shiftDown!=null)&&!sp.offPct;
+  setKind(shift?"shift":"fixed");
+  f("e-off",sp.offPct,!shift);f("e-tol",sp.offTol);
+  f("e-up",sp.shiftUp,shift);f("e-down",sp.shiftDown!=null?sp.shiftDown:sp.shiftUp,shift);
+  var n=$("e-note");
+  if(url){n.innerHTML='Read from <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(domain||url)+'</a> by the search. Orange boxes were not found. Check every number against the datasheet before you rely on it.';}
+  else{n.textContent="Enter the numbers from the projector's datasheet. Throw ratio = distance ÷ image width.";}
+  editorCtx={res:sp.res,lumens:sp.lumens,zoom:sp.zoom,source:url?("Read from "+(domain||url)+" (verify with the datasheet)."):"Entered manually."};
+  $("e-msg").className="msg";
+  window.scrollTo(0,0);
+}
+function buildModel(){
+  var em=$("e-msg");function bad(t){em.textContent=t;em.className="msg show warn";return null;}
+  var name=$("e-name").value.trim();if(!name)return bad("Give the projector a name.");
+  var a=parseNum($("e-trmin").value),b=parseNum($("e-trmax").value);
+  if(!(a>.1&&a<12))return bad("Enter the minimum throw ratio, for example 1.48.");
+  if($("e-trmax").value.trim()==="")b=a;
+  if(!(b>=a&&b<12))return bad("The maximum throw ratio must be the same as or larger than the minimum.");
+  var m={id:"u"+Date.now().toString(36),name:name,trMin:a,trMax:b,na:NATIVE[$("e-na").value],res:editorCtx.res||"",lumens:($("e-lm").value.replace(/[^0-9]/g,"")),source:editorCtx.source||"",note:""};
+  var kind=$("e-kind").querySelector("[aria-pressed=true]").getAttribute("data-v");
+  if(kind==="fixed"){
+    var o=parseNum($("e-off").value),t=parseNum($("e-tol").value);if(!isFinite(t))t=0;
+    if(!isFinite(o))return bad("Enter the offset in %, for example 115. For a projector with lens shift choose “Lens shift”.");
+    if(o<50||o>300)return bad("Offset is usually between 90% and 150%.");
+    m.offKind="fixed";m.offPct=o;m.offTol=t;m.offNom=o/100-1;m.offLo=m.offNom-t/100;m.offHi=m.offNom+t/100;
+  }else{
+    var u=parseNum($("e-up").value),d=parseNum($("e-down").value);
+    if(!isFinite(u)||!isFinite(d))return bad("Enter both lens shift values in %, for example 80 and 80.");
+    if(u>300||d>300)return bad("Lens shift values look too large.");
+    m.offKind="shift";m.shiftUp=u;m.shiftDown=d;m.offNom=-.5;m.offHi=u/100-.5;m.offLo=-d/100-.5;
+    if(m.offHi-m.offLo<=.3){return bad("Lens shift of less than 30% in total is better entered as a fixed offset.");}
+  }
+  if(editorCtx.zoom)m.zoomTxt=editorCtx.zoom+"× zoom";
+  return m;
+}
+
+/* ---------- wiring ---------- */
+function commit(el,fn){
+  function go(){var v=parseNum(el.value);if(!isFinite(v)){render();return;}fn(v);}
+  el.addEventListener("change",go);
+  el.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();el.blur();}});
+  el.addEventListener("focus",function(){setTimeout(function(){try{el.select();}catch(x){}},0);});
+  el.addEventListener("blur",function(){render();});
+}
+function init(){
+  load();
+  if(!(S.WP>0))S.WP=wpFromDiag(120*IN);
+  var pr=$("presets");
+  PRESETS.forEach(function(n){var b=document.createElement("button");b.type="button";b.textContent=n+"″";b.setAttribute("data-n",n);b.setAttribute("aria-label",n+" inch diagonal");b.addEventListener("click",function(){setDiagInches(n);});pr.appendChild(b);});
+  var cu=document.createElement("span");cu.className="cus";cu.textContent="or type any size above";pr.appendChild(cu);
+  commit($("dist"),function(v){setDistance(dFromInput(v));});
+  commit($("size"),function(v){setSize(S.basis,sFromInput(v));});
+  $("zoom").addEventListener("input",function(){setZoom(this.value/1000);});
+  $("lock-d").addEventListener("click",function(){S.lockD=!S.lockD;save();render();});
+  $("lock-s").addEventListener("click",function(){S.lockS=!S.lockS;save();render();});
+  [["seg-du","du"],["seg-su","su"],["seg-mount","mount"],["seg-basis","basis"]].forEach(function(p){
+    $(p[0]).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S[p[1]]=b.getAttribute("data-v");save();render();checkLimits();});
+  });
+  $("e-kind").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;setKind(b.getAttribute("data-v"));});
+  $("asp").addEventListener("change",function(){var old=imgFromWP(S.WP).diag;S.asp=this.value;S.WP=wpFromDiag(old);save();render();checkLimits();});
+  $("b-near").addEventListener("click",function(){atRange("near");});
+  $("b-far").addEventListener("click",function(){atRange("far");});
+  $("b-small").addEventListener("click",function(){atRange("small");});
+  $("b-big").addEventListener("click",function(){atRange("big");});
+  $("gain").addEventListener("change",function(){S.gain=+this.value||1;save();render();});
+  commitOpt($("ceilh"),"ceilH");commitOpt($("scrb"),"scrB");
+  $("b-share").addEventListener("click",shareSetup);
+  $("b-find").addEventListener("click",openFinder);
+  $("b-close-find").addEventListener("click",function(){show("finder",false);});
+  $("b-go").addEventListener("click",doSearch);
+  $("q").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("q").blur();doSearch();}});
+  $("b-manual").addEventListener("click",function(){openEditor({},null,null,null,$("q").value);});
+  $("e-cancel").addEventListener("click",function(){show("editor",false);});
+  $("e-use").addEventListener("click",function(){var m=buildModel();if(!m)return;show("editor",false);useModel(m);window.scrollTo(0,0);});
+  $("e-save").addEventListener("click",function(){var m=buildModel();if(!m)return;var a=mine();a.push(m);saveMine(a);show("editor",false);useModel(m);window.scrollTo(0,0);});
+  renderModel();render();checkLimits();
+  window.TC={S:S,get M(){return M;},BUILTIN:BUILTIN,dist:dist,tr:tr,imgFromWP:imgFromWP,wpFromDiag:wpFromDiag,render:render,setDistance:setDistance,setSize:setSize,setZoom:setZoom,atRange:atRange,useModel:useModel,openEditor:openEditor,buildModel:buildModel,renderResults:renderResults,summary:summary,installCalc:installCalc,lumensNum:lumensNum,setDiagInches:setDiagInches};
+  if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
+}
+init();
+})();
+</script>
+</body>
+</html>
