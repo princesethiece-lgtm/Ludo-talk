@@ -105,18 +105,6 @@ def fnum(s):
         return None
 
 
-def pick_shift(rx, text):
-    """First lens-shift match that is not the horizontal shift; ones that say 'vertical' come first."""
-    cands = []
-    for m in rx.finditer(text):
-        ctx = text[max(0, m.start() - 25):m.end()].lower()
-        if "horizontal" in ctx:
-            continue
-        cands.append((0 if "vertical" in ctx else 1, m.start(), m))
-    cands.sort(key=lambda c: (c[0], c[1]))
-    return cands[0][2] if cands else None
-
-
 def extract_specs(text):
     sp = {}
     m = R_THROW_RANGE.search(text)
@@ -135,8 +123,8 @@ def extract_specs(text):
         z = fnum(m.group(1) or m.group(2))
         if z and 1.0 < z <= 3.0:
             sp["zoom"] = z
-    both = pick_shift(R_SHIFT_BOTH, text)
-    sym = pick_shift(R_SHIFT_SYM, text)
+    both = R_SHIFT_BOTH.search(text)
+    sym = R_SHIFT_SYM.search(text)
     if both:
         u, d = fnum(both.group(1)), fnum(both.group(2))
         if u is not None and d is not None and 0 <= u <= 300 and 0 <= d <= 300:

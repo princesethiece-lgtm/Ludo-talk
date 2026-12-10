@@ -91,7 +91,27 @@ svg.dia{display:block;width:100%;height:auto}
 .dia .g{fill:var(--gold)}
 .foot{font-size:12px;color:var(--mut);line-height:1.5;padding:2px 4px}
 [hidden]{display:none!important}
-.find{display:flex;flex-direction:column;gap:12px}
+.find{display:flex;flex-direction:column;gap:10px}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lnk{flex:none;background:none;border:0;color:var(--blue);font:inherit;font-weight:700;font-size:14px;padding:4px 0 4px 8px;cursor:pointer}
+.srcline{font-size:12.5px;color:var(--mut)}
+.mine{display:flex;flex-wrap:wrap;gap:6px}
+.mine .pm{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card2);overflow:hidden}
+.mine .pm.on{border-color:var(--gold)}
+.mine .pm button{background:none;border:0;color:var(--tx);font:inherit;font-weight:700;font-size:13.5px;height:34px;padding:0 12px;cursor:pointer;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mine .pm button.x{color:var(--mut);padding:0 11px 0 0;max-width:none}
+.live{display:flex;flex-direction:column;gap:8px}
+.live h3{margin:0}
+.slnote{font-size:13px;color:var(--mut);min-height:18px}
+#slide::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#3b4a63 0,#3b4a63 var(--a,40%),var(--gold) var(--a,40%),var(--gold) var(--b,60%),#3b4a63 var(--b,60%),#3b4a63 100%)}
+#slide::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#3b4a63 0,#3b4a63 var(--a,40%),var(--gold) var(--a,40%),var(--gold) var(--b,60%),#3b4a63 var(--b,60%),#3b4a63 100%)}
+#slide::-webkit-slider-thumb{margin-top:-8px}
+details.more>summary{cursor:pointer;font-weight:800;font-size:15px;color:var(--gold);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"+";font-size:22px;line-height:1}
+details.more[open]>summary::after{content:"\2212"}
+.sub{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.sub h3{margin-top:0}
 .srow{display:flex;gap:8px}
 .srow input{flex:1}
 .status{font-size:13.5px;color:var(--mut)}
@@ -123,19 +143,18 @@ svg.dia{display:block;width:100%;height:auto}
     <div><div class="brand">AUDIO NATION</div><h1>Throw Calculator</h1></div>
   </header>
 
-  <section class="card model">
-    <h2 id="m-name">ViewSonic PX704HD</h2>
-    <div class="chips" id="m-chips"></div>
-    <button class="btn gold" id="b-find">Search another projector</button>
+  <section class="card find" id="finder">
+    <div class="srow"><input type="text" id="q" placeholder="Model, e.g. BenQ TK710" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Projector model"><button class="btn gold" id="b-go">Search</button></div>
+    <div class="status" id="s-status" hidden></div>
+    <button class="btn ghost" id="b-others" hidden>Other matches</button>
+    <div id="s-results" hidden style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="mine" id="s-mine"></div>
   </section>
 
-  <section class="card find" id="finder" hidden>
-    <h3 style="margin:0">Find a projector</h3>
-    <div class="srow"><input type="text" id="q" placeholder="Model, e.g. Sony VPL-XW5000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Projector model"><button class="btn gold" id="b-go">Search</button></div>
-    <div class="status" id="s-status">Type a model name. The search reads the web for its throw ratio and lens offset or shift.</div>
-    <div id="s-results" style="display:flex;flex-direction:column;gap:10px"></div>
-    <div id="s-mine" style="display:flex;flex-direction:column;gap:8px"></div>
-    <div class="row"><button class="btn" id="b-manual" style="flex:1">Enter specs manually</button><button class="btn ghost" id="b-close-find" style="flex:none">Close</button></div>
+  <section class="card model">
+    <div class="mhead"><h2 id="m-name">ViewSonic PX704HD</h2><button class="lnk" id="b-edit">Edit specs</button></div>
+    <div class="chips" id="m-chips"></div>
+    <div class="srcline" id="m-src"></div>
   </section>
 
   <section class="card ed" id="editor" hidden>
@@ -162,55 +181,55 @@ svg.dia{display:block;width:100%;height:auto}
       <div><div class="lbl">Shift down %</div><input type="text" id="e-down" inputmode="decimal" autocomplete="off" placeholder="e.g. 80" aria-label="Lens shift down percent"></div>
     </div>
     <div class="msg" id="e-msg" role="alert"></div>
-    <div class="row"><button class="btn gold" id="e-use" style="flex:1">Use this projector</button><button class="btn" id="e-save" style="flex:1">Use and save</button></div>
+    <button class="btn gold" id="e-use">Use this projector</button>
     <button class="btn ghost" id="e-cancel">Cancel</button>
   </section>
 
-  <section class="card col">
-    <div class="row">
-      <div class="field"><div class="lbl">Distance unit</div>
-        <div class="seg" id="seg-du"><button data-v="ft" aria-pressed="true">Feet</button><button data-v="m" aria-pressed="false">Metres</button></div></div>
-      <div class="field"><div class="lbl">Size unit</div>
-        <div class="seg" id="seg-su"><button data-v="in" aria-pressed="true">Inches</button><button data-v="cm" aria-pressed="false">cm</button></div></div>
-    </div>
-    <div class="row">
-      <div class="field"><div class="lbl">Mounting</div>
-        <div class="seg" id="seg-mount"><button data-v="ceiling" aria-pressed="true">Ceiling</button><button data-v="table" aria-pressed="false">Table</button></div></div>
-      <div class="field"><div class="lbl" id="l-asp">Screen shape</div>
-        <select id="asp" aria-labelledby="l-asp"><option value="16:9">16:9</option><option value="16:10">16:10</option><option value="4:3">4:3</option><option value="2.35:1">2.35:1 scope</option></select></div>
-    </div>
-    <div class="field"><div class="lbl">Size is measured as</div>
-      <div class="seg" id="seg-basis"><button data-v="diag" aria-pressed="true">Diagonal</button><button data-v="width" aria-pressed="false">Width</button><button data-v="height" aria-pressed="false">Height</button></div></div>
-
+  <section class="card col main" id="main">
     <div class="field">
-      <div class="lbl" id="l-size">Image size</div>
-      <div class="inwrap">
-        <div class="inbox"><input type="text" id="size" inputmode="decimal" autocomplete="off" aria-labelledby="l-size"><span class="unit" id="u-size">in</span></div>
-        <button class="lock" id="lock-s" aria-pressed="false" aria-label="Lock image size" title="Lock image size: the zoom slider then changes the distance"></button>
-      </div>
+      <div class="lbl" id="l-size">Screen size · diagonal</div>
+      <div class="inbox"><input type="text" id="size" inputmode="decimal" autocomplete="off" aria-labelledby="l-size"><span class="unit" id="u-size">in</span></div>
       <div class="alt" id="alt-size"></div>
     </div>
     <div class="presets" id="presets" aria-label="Standard diagonal sizes"></div>
-
     <div class="field">
-      <div class="lbl" id="l-dist">Throw distance (lens to screen)</div>
-      <div class="inwrap">
-        <div class="inbox"><input type="text" id="dist" inputmode="decimal" autocomplete="off" aria-labelledby="l-dist"><span class="unit" id="u-dist">ft</span></div>
-        <button class="lock" id="lock-d" aria-pressed="false" aria-label="Lock throw distance" title="Lock distance: the zoom slider then changes the image size"></button>
-      </div>
+      <div class="lbl" id="l-dist">Projector distance (lens to screen)</div>
+      <div class="inbox"><input type="text" id="dist" inputmode="decimal" autocomplete="off" aria-labelledby="l-dist"><span class="unit" id="u-dist">ft</span></div>
       <div class="alt" id="alt-dist"></div>
     </div>
-
-    <div class="field">
-      <div class="zoomhead"><div class="lbl">Zoom lens</div><div class="v" id="trnow">1.55 : 1</div></div>
-      <input type="range" id="zoom" min="0" max="1000" step="1" value="500" aria-label="Zoom">
-      <div class="ends"><span id="z-lo">Wide</span><span id="z-hi">Tele</span></div>
-    </div>
-
     <div class="msg" id="msg" role="status" aria-live="polite"></div>
   </section>
 
-  <section class="card">
+  <section class="card live">
+    <h3>Slide the projector</h3>
+    <svg class="dia" id="svg-side" role="img" aria-label="Side view diagram"></svg>
+    <div class="zoomhead"><div class="lbl">Projector distance</div><div class="v" id="slide-v"></div></div>
+    <input type="range" id="slide" min="0" max="1000" step="1" value="500" aria-label="Move the projector closer or farther from the screen">
+    <div class="ends"><span id="sl-lo">Closer</span><span id="sl-hi">Farther</span></div>
+    <div class="slnote" id="slnote"></div>
+  </section>
+
+  <section class="card"><h3>Screen</h3><svg class="dia" id="svg-front" role="img" aria-label="Screen diagram"></svg></section>
+
+  <details class="card more" id="more">
+    <summary>More options and details</summary>
+    <div class="col" style="margin-top:12px">
+      <div class="row">
+        <div class="field"><div class="lbl">Distance unit</div>
+          <div class="seg" id="seg-du"><button data-v="ft" aria-pressed="true">Feet</button><button data-v="m" aria-pressed="false">Metres</button></div></div>
+        <div class="field"><div class="lbl">Size unit</div>
+          <div class="seg" id="seg-su"><button data-v="in" aria-pressed="true">Inches</button><button data-v="cm" aria-pressed="false">cm</button></div></div>
+      </div>
+      <div class="row">
+        <div class="field"><div class="lbl">Mounting</div>
+          <div class="seg" id="seg-mount"><button data-v="ceiling" aria-pressed="true">Ceiling</button><button data-v="table" aria-pressed="false">Table</button></div></div>
+        <div class="field"><div class="lbl" id="l-asp">Screen shape</div>
+          <select id="asp" aria-labelledby="l-asp"><option value="16:9">16:9</option><option value="16:10">16:10</option><option value="4:3">4:3</option><option value="2.35:1">2.35:1 scope</option></select></div>
+      </div>
+      <div class="field"><div class="lbl">Size is measured as</div>
+        <div class="seg" id="seg-basis"><button data-v="diag" aria-pressed="true">Diagonal</button><button data-v="width" aria-pressed="false">Width</button><button data-v="height" aria-pressed="false">Height</button></div></div>
+    </div>
+  <div class="sub">
     <h3>Result</h3>
     <div class="grid">
       <div class="stat full"><div class="k">Image</div><div class="v" id="r-img"></div><div class="s" id="r-img2"></div></div>
@@ -223,9 +242,9 @@ svg.dia{display:block;width:100%;height:auto}
         <select id="gain" aria-label="Screen gain"><option value="0.8">Gain 0.8</option><option value="1" selected>Gain 1.0</option><option value="1.3">Gain 1.3</option><option value="1.5">Gain 1.5</option></select></div>
       <div class="stat" id="st-seat"><div class="k">Seating distance</div><div class="v" id="r-seat"></div><div class="s" id="r-seat2"></div></div>
     </div>
-  </section>
+  </div>
 
-  <section class="card col install">
+  <div class="sub col install">
     <h3 style="margin:0">Install planner</h3>
     <div class="hint" id="ip-hint">Enter the room height and where the screen sits to get the mounting height of the lens.</div>
     <div class="row">
@@ -235,10 +254,10 @@ svg.dia{display:block;width:100%;height:auto}
         <div class="inbox"><input type="text" id="scrb" inputmode="decimal" autocomplete="off" placeholder="e.g. 2.5" aria-labelledby="l-scrb"><span class="unit" id="u-scrb">ft</span></div></div>
     </div>
     <div id="ip-out"></div>
-  </section>
+  </div>
 
-  <section class="card"><h3>Side view</h3><svg class="dia" id="svg-side" role="img" aria-label="Side view diagram"></svg></section>
-  <section class="card"><h3>Screen</h3><svg class="dia" id="svg-front" role="img" aria-label="Screen diagram"></svg></section>
+  </details>
+
   <button class="btn gold" id="b-share" style="width:100%">Share / copy this setup</button>
   <div class="msg" id="share-msg" role="status"></div>
 
@@ -259,7 +278,7 @@ var BUILTIN={id:"px704hd",name:"ViewSonic PX704HD",trMin:1.48,trMax:1.62,na:16/9
   source:"ViewSonic PX704HD datasheet: throw ratio 1.48–1.62:1, 1.1× optical zoom, vertical offset 132% ±10%, image 30″–300″, distance 1–10 m, 100″ at 3.28 m. The ProjectorCentral page for this model does not publish throw numbers.",
   note:"Discontinued"};
 var M=BUILTIN;
-var S={du:"ft",su:"in",asp:"16:9",basis:"diag",mount:"ceiling",lockD:false,lockS:false,z:.5,WP:0,modelId:"px704hd",gain:1,ceilH:null,scrB:null};
+var S={du:"ft",su:"in",asp:"16:9",basis:"diag",mount:"ceiling",lockD:false,lockS:false,z:.5,WP:0,WT:0,modelId:"px704hd",gain:1,ceilH:null,scrB:null};
 
 function $(id){return document.getElementById(id);}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -302,7 +321,7 @@ function sFromInput(v){return S.su==="in"?v*IN:v/100;}
 function basisName(){return S.basis==="width"?"width":S.basis==="height"?"height":"diagonal";}
 
 /* ---------- persistence ---------- */
-function save(){try{localStorage.setItem(KEY,JSON.stringify({du:S.du,su:S.su,asp:S.asp,basis:S.basis,mount:S.mount,lockD:S.lockD,lockS:S.lockS,z:S.z,WP:S.WP,modelId:S.modelId,gain:S.gain,ceilH:S.ceilH,scrB:S.scrB}));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({du:S.du,su:S.su,asp:S.asp,basis:S.basis,mount:S.mount,lockD:S.lockD,lockS:S.lockS,z:S.z,WP:S.WP,WT:S.WT,modelId:S.modelId,gain:S.gain,ceilH:S.ceilH,scrB:S.scrB}));}catch(e){}}
 function validModel(m){return m&&typeof m.name==="string"&&m.trMin>0&&m.trMax>=m.trMin&&m.trMax<12&&m.na>1&&m.na<2&&isFinite(m.offLo)&&isFinite(m.offHi)&&isFinite(m.offNom);}
 function mine(){try{var a=JSON.parse(localStorage.getItem(KEYM)||"[]");return Array.isArray(a)?a.filter(validModel):[];}catch(e){return [];}}
 function saveMine(a){try{localStorage.setItem(KEYM,JSON.stringify(a));}catch(e){}}
@@ -318,6 +337,7 @@ function load(){
   S.lockD=j.lockD===true;S.lockS=j.lockS===true;
   if(typeof j.z==="number"&&j.z>=0&&j.z<=1)S.z=j.z;
   if(typeof j.WP==="number"&&j.WP>.2&&j.WP<12)S.WP=j.WP;
+  if(typeof j.WT==="number"&&j.WT>.2&&j.WT<12)S.WT=j.WT;
   if(typeof j.gain==="number"&&j.gain>=.5&&j.gain<=3)S.gain=j.gain;
   if(typeof j.ceilH==="number"&&j.ceilH>.5&&j.ceilH<30)S.ceilH=j.ceilH;
   if(typeof j.scrB==="number"&&j.scrB>=0&&j.scrB<30)S.scrB=j.scrB;
@@ -342,30 +362,32 @@ function checkLimits(){
 }
 
 /* ---------- actions ---------- */
-function setDistance(m){ /* zoom stays, image size follows */
-  if(!(m>0)||m>60){msg("Enter a valid throw distance.","warn");render();return;}
-  var w=m/tr();if(w<.15||w>16){msg("That distance gives an unrealistic image size for this lens.","warn");render();return;}
-  S.WP=w;msg("");finish();
+function moveProjector(d){ /* slide the projector: the picture keeps its size while the zoom can follow, then it grows or shrinks */
+  if(!(d>0)||d>60){msg("Enter a valid projector distance.","warn");render();return;}
+  var W0=S.WT>0?S.WT:S.WP,need=d/W0,z0=S.z,wp0=S.WP,z,wp;
+  if(fixedLens()||need<M.trMin){z=0;wp=d/M.trMin;}
+  else if(need>M.trMax){z=1;wp=d/M.trMax;}
+  else{z=(need-M.trMin)/(M.trMax-M.trMin);wp=W0;}
+  if(wp<.15||wp>16){S.z=z0;S.WP=wp0;msg("That distance gives an unrealistic picture size for this lens.","warn");render();return;}
+  S.z=z;S.WP=wp;msg("");finish(true);
 }
+function setDistance(m){moveProjector(m);}
 function setSize(basis,m){ /* zoom stays, distance follows */
   if(!(m>0)||m>60){msg("Enter a valid image size.","warn");render();return;}
   var w=wpFromBasis(basis,m);if(w<.15||w>16){msg("That image size is outside what this projector can do.","warn");render();return;}
-  S.WP=w;msg("");finish();
+  S.WP=w;S.WT=w;msg("");finish();
 }
-function setZoom(z){
-  if((S.lockD&&S.lockS)||fixedLens())return;
-  z=clamp(z,0,1);
-  if(S.lockD){var D=dist();S.z=z;S.WP=D/tr();}   /* distance held: image size changes */
-  else{S.z=z;}                                    /* size held: distance changes */
-  finish(true);
+function setZoom(z){ /* size held, distance follows */
+  if(fixedLens())return;
+  S.z=clamp(z,0,1);S.WP=S.WT>0?S.WT:S.WP;finish(true);
 }
-function setDiagInches(n){S.WP=wpFromDiag(n*IN);msg("");finish();}
+function setDiagInches(n){S.WP=wpFromDiag(n*IN);S.WT=S.WP;msg("");finish();}
 function atRange(which){
   var D=dist(),w=S.WP;
-  if(which==="near"){S.z=0;S.WP=w;}
-  else if(which==="far"){S.z=1;S.WP=w;}
-  else if(which==="big"){S.z=0;S.WP=D/M.trMin;}
-  else if(which==="small"){S.z=1;S.WP=D/M.trMax;}
+  if(which==="near"){S.z=0;S.WP=w;S.WT=w;}
+  else if(which==="far"){S.z=1;S.WP=w;S.WT=w;}
+  else if(which==="big"){S.z=0;S.WP=D/M.trMin;S.WT=S.WP;}
+  else if(which==="small"){S.z=1;S.WP=D/M.trMax;S.WT=S.WP;}
   msg("");finish();
 }
 function finish(fromSlider){save();render(fromSlider);checkLimits();}
@@ -386,6 +408,7 @@ function lensRel(o,Hp,ceil){
 }
 function offsetNote(Hp,ceil){
   var near=ceil?"top":"bottom";
+  if(M.offUnknown)return {k:"Lens position",v:"Offset not found",s:"The search found the throw ratio but not the offset or lens shift. Tap Edit specs and enter it from the datasheet to get the lens height. Until then the diagram assumes the lens is level with the picture's "+(ceil?"top":"bottom")+" edge."};
   if(isShift()){
     return {k:(ceil?"Ceiling":"Table")+" mount \u00b7 lens shift range",
       v:"Lens centre from "+lensRel(M.offLo,Hp,ceil)+" to "+lensRel(M.offHi,Hp,ceil),
@@ -410,14 +433,7 @@ function render(fromSlider){
   $("l-size").textContent="Image size · "+basisName();
   $("alt-dist").textContent=S.du==="ft"?dAlt(D)+" · "+ftIn(D):dAlt(D);
   $("alt-size").textContent=sAlt(basisVal(S.basis,img))+" "+basisName()+(S.basis!=="diag"?"  ·  diagonal "+sMain(img.diag)+" / "+sAlt(img.diag):"");
-  var ld=$("lock-d"),ls=$("lock-s");
-  ld.setAttribute("aria-pressed",S.lockD);ls.setAttribute("aria-pressed",S.lockS);
-  ld.innerHTML=S.lockD?LOCK_ON:LOCK_OFF;ls.innerHTML=S.lockS?LOCK_ON:LOCK_OFF;
-  var z=$("zoom");z.disabled=(S.lockD&&S.lockS)||fixedLens();
-  if(!fromSlider)z.value=Math.round(S.z*1000);
-  $("trnow").textContent=nf(tr(),3)+" : 1";
-  $("z-lo").textContent=fixedLens()?"Fixed lens":"Wide · "+nf(M.trMin,2);
-  $("z-hi").textContent=fixedLens()?"":"Tele · "+nf(M.trMax,2);
+  renderSlider(D,img,fromSlider);
   var dd=imgFromWP(S.WP,asp()).diag/IN,bs=$("presets").querySelectorAll("button");
   for(var i=0;i<bs.length;i++)bs[i].className=Math.abs(+bs[i].getAttribute("data-n")-dd)<.5?"on":"";
   $("r-img").textContent=sMain(img.diag)+" diagonal ("+sAlt(img.diag)+")";
@@ -435,6 +451,23 @@ function render(fromSlider){
   renderExtras(D,img,Hp,ceil);renderInstall(img,Hp,ceil);
 }
 
+function sliderRange(){
+  var W0=S.WT>0?S.WT:S.WP,near=M.trMin*W0,far=M.trMax*W0;
+  return {lo:near*.55,hi:far*1.6,near:near,far:far,W0:W0};
+}
+function renderSlider(D,img,fromSlider){
+  var r=sliderRange(),sl=$("slide"),span=r.hi-r.lo;
+  if(!fromSlider)sl.value=String(Math.round(clamp((D-r.lo)/span,0,1)*1000));
+  var a=clamp((r.near-r.lo)/span*100,0,100),b=clamp((r.far-r.lo)/span*100,0,100);if(b<a+1.5)b=a+1.5;
+  sl.style.setProperty("--a",a.toFixed(2)+"%");sl.style.setProperty("--b",b.toFixed(2)+"%");
+  $("slide-v").textContent=dMain(D)+" · "+sMain(img.diag);
+  $("sl-lo").textContent="Closer · "+dMain(r.lo);$("sl-hi").textContent="Farther · "+dMain(r.hi);
+  var t,tgt=imgFromWP(r.W0).diag;
+  if(fixedLens())t="Fixed lens: moving the projector changes the picture size.";
+  else if(Math.abs(S.WP-r.W0)<1e-6)t="Gold part of the slider: the zoom keeps the picture at "+sMain(tgt)+" ("+rng(r.near,r.far,"d",false)+"). Zoom setting "+nf(tr(),2)+" : 1.";
+  else t="Beyond the zoom range the picture is "+sMain(img.diag)+" at this distance. Slide back into the gold part to get "+sMain(tgt)+".";
+  $("slnote").textContent=t;
+}
 function drawSide(D,img,Hp){
   var svg=$("svg-side"),ceil=S.mount==="ceiling",sg=ceil?-1:1;
   var Hi=img.H,yb=M.offNom*Hp+(Hp-Hi)/2,yt=yb+Hi;      /* picture edges above the lens axis, in table terms */
@@ -457,7 +490,7 @@ function drawSide(D,img,Hp){
   var mx=sx+11;
   h+='<line x1="'+mx+'" y1="'+ly+'" x2="'+mx+'" y2="'+pBot+'" stroke="#6aa6ff" stroke-width="1.5"/>';
   h+='<line x1="'+(mx-4)+'" y1="'+ly+'" x2="'+(mx+4)+'" y2="'+ly+'" stroke="#6aa6ff" stroke-width="1.5"/><line x1="'+(mx-4)+'" y1="'+pBot+'" x2="'+(mx+4)+'" y2="'+pBot+'" stroke="#6aa6ff" stroke-width="1.5"/>';
-  h+='<text x="'+(mx+7)+'" y="'+(((ly+pBot)/2)+4)+'" style="fill:#6aa6ff">'+esc(isShift()?"centred":(yb<0?"\u2212":"")+sMain(Math.abs(yb)))+'</text>';
+  h+='<text x="'+(mx+7)+'" y="'+(((ly+pBot)/2)+4)+'" style="fill:#6aa6ff">'+esc(M.offUnknown?"offset ?":isShift()?"centred":(yb<0?"\u2212":"")+sMain(Math.abs(yb)))+'</text>';
   h+='<text class="g" text-anchor="end" x="'+(sx-8)+'" y="'+(((pTop+pBot)/2)+4)+'">'+esc(sMain(Hi))+'</text>';
   var nm=M.name.length>16?M.name.slice(0,15)+"…":M.name;
   h+='<text class="m" text-anchor="start" style="paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round" x="'+X(-bL)+'" y="'+(bt-6)+'">'+esc(nm)+'</text>';
@@ -525,7 +558,8 @@ function renderInstall(img,Hp,ceil){
   var r=installCalc(img,Hp,ceil);
   if(!r){out.innerHTML="";$("ip-hint").textContent="Enter where the bottom edge of the screen sits above the floor (and the ceiling height for a ceiling mount) to get the mounting height of the lens.";return;}
   $("ip-hint").textContent="Heights are measured to the lens centre, not to the bracket or the top of the projector.";
-  var h=kv("Screen top edge",hStr(r.top));
+  var h=M.offUnknown?'<div class="msg show warn" style="margin-bottom:8px">Offset not found for this projector: the lens height below is approximate. Add the offset with Edit specs.</div>':"";
+  h+=kv("Screen top edge",hStr(r.top));
   var wide=r.hi-r.lo>.004;
   h+=kv(ceil?"Lens centre height from floor":"Lens centre height (table / shelf)",wide?hRange(r.lo,r.hi):hStr(r.nom),!ceil||S.ceilH==null,wide?((isShift()?"shift centred: ":"nominal: ")+hStr(r.nom)):"");
   if(ceil&&S.ceilH!=null){
@@ -586,34 +620,39 @@ function renderModel(){
   if(M.lumens)c+=chip("",M.lumens+" lumens");
   c+=chip("Throw",fixedLens()?nf(M.trMin,2)+" : 1":nf(M.trMin,2)+" – "+nf(M.trMax,2)+" : 1");
   c+=chip("",fixedLens()?"Fixed lens":(M.zoomTxt||nf(M.trMax/M.trMin,2)+"× zoom"));
-  if(isShift())c+=chip("Lens shift","↑"+Math.round((M.offHi+.5)*100)+"% ↓"+Math.round((-.5-M.offLo)*100)+"%");
+  if(M.offUnknown)c+=chip("Offset","not found");
+  else if(isShift())c+=chip("Lens shift","↑"+Math.round((M.offHi+.5)*100)+"% ↓"+Math.round((-.5-M.offLo)*100)+"%");
   else c+=chip("Offset",Math.round((1+M.offNom)*100)+"%"+(M.offHi-M.offLo>1e-6?" ±"+Math.round((M.offHi-M.offLo)/2*100)+"%":""));
   $("m-chips").innerHTML=c;
+  $("m-src").textContent=(M.id===BUILTIN.id?"From the ViewSonic datasheet.":(M.source||"Entered manually."))+(M.offUnknown?" Offset / lens shift not found, so lens height is approximate. Tap Edit specs to add it.":"");
   $("foot").textContent=(M.source?"Source: "+M.source+" ":"")+"Throw ratio = distance ÷ image width. Brightness uses the rated lumens, which are a maximum; real picture modes give less (cinema reference is about 16 fL). Seating distance is for a 30°–40° viewing angle (SMPTE / THX guidance). Real installs vary a little with lens tolerance: allow ±3% and confirm on site before cutting or drilling. For screen shapes other than the projector's own, the picture is fitted inside the panel and the offset is measured from the full panel image.";
 }
 function useModel(m){
   var old=imgFromWP(S.WP,asp()).diag;
   M=m;S.modelId=m.id;S.z=.5;
   S.WP=wpFromDiag(old);if(!(S.WP>.15))S.WP=wpFromDiag(120*IN);
-  S.lockD=false;S.lockS=false;msg("");
+  S.WT=S.WP;msg("");
   save();renderModel();render();checkLimits();
 }
 
 /* ---------- finder / editor ---------- */
 function show(id,on){$(id).hidden=!on;}
-function openFinder(){show("finder",true);show("editor",false);renderMine();setTimeout(function(){$("q").focus();},50);}
+function setStatus(t){var el=$("s-status");el.textContent=t||"";el.hidden=!t;}
+function openFinder(){show("editor",false);renderMine();setTimeout(function(){$("q").focus();},50);}
+function storeModel(m){
+  var a=mine().filter(function(k){return k.id!==m.id&&String(k.name).toLowerCase()!==String(m.name).toLowerCase();});
+  a.unshift(m);saveMine(a.slice(0,12));
+}
 function renderMine(){
   var box=$("s-mine");box.innerHTML="";
-  var h=document.createElement("div");h.className="lbl";h.textContent="My projectors";box.appendChild(h);
   [BUILTIN].concat(mine()).forEach(function(m){
-    var r=document.createElement("div");r.className="row";r.style.flexWrap="nowrap";
-    var b=document.createElement("button");b.className="btn";b.style.flex="1";b.style.textAlign="left";b.style.overflow="hidden";b.style.textOverflow="ellipsis";b.style.whiteSpace="nowrap";
-    b.textContent=m.name+(m.id===S.modelId?"  ✓":"");
-    b.addEventListener("click",function(){useModel(m);show("finder",false);});
-    r.appendChild(b);
-    if(m.id!==BUILTIN.id){var d=document.createElement("button");d.className="btn";d.style.flex="none";d.textContent="Delete";d.setAttribute("aria-label","Delete "+m.name);
-      d.addEventListener("click",function(){saveMine(mine().filter(function(k){return k.id!==m.id;}));if(S.modelId===m.id)useModel(BUILTIN);renderMine();});r.appendChild(d);}
-    box.appendChild(r);
+    var w=document.createElement("div");w.className="pm"+(m.id===S.modelId?" on":"");
+    var b=document.createElement("button");b.type="button";b.textContent=m.name;b.title=m.name;
+    b.addEventListener("click",function(){useModel(m);renderMine();});
+    w.appendChild(b);
+    if(m.id!==BUILTIN.id){var d=document.createElement("button");d.type="button";d.className="x";d.textContent="×";d.setAttribute("aria-label","Delete "+m.name);
+      d.addEventListener("click",function(){saveMine(mine().filter(function(k){return k.id!==m.id;}));if(S.modelId===m.id)useModel(BUILTIN);renderMine();});w.appendChild(d);}
+    box.appendChild(w);
   });
 }
 function specChips(sp){
@@ -648,26 +687,56 @@ function renderResults(data){
     weak.slice(0,5).forEach(function(r){h+='<div class="d"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title||r.domain)+'</a> · '+esc(r.domain)+'</div>';});
     d.innerHTML=h;box.appendChild(d);
   }
-  $("s-status").textContent=any?"Pick a result, check the numbers, then use it. Always confirm against the manufacturer's datasheet.":"No throw ratio found for that name. Try the exact model code, or enter the specs manually.";
+  setStatus(any?"Pick a result, check the numbers, then use it. Always confirm against the manufacturer's datasheet.":"No throw ratio found for that name. Try the exact model code (for example TK710STi), or tap Edit specs and enter the numbers yourself.");
+}
+function prettyName(q){
+  return String(q||"").trim().split(/\s+/).map(function(w){
+    if(/\d/.test(w))return w.toUpperCase();
+    if(/[A-Z]/.test(w))return w;
+    return w.charAt(0).toUpperCase()+w.slice(1);
+  }).join(" ");
+}
+function applyFound(j){
+  var mg=j&&j.merged;if(!(mg&&mg.trMin))return false;
+  openEditor(mg,null,null,null,prettyName(j.query));
+  var hasOff=mg.offPct!=null||mg.shiftUp!=null||mg.shiftDown!=null;
+  if(!hasOff){setKind("fixed");$("e-off").value="100";$("e-tol").value="0";}
+  var m=buildModel();
+  if(!m){if(!hasOff)$("e-off").value="";return false;}
+  if(!hasOff)m.offUnknown=true;
+  show("editor",false);storeModel(m);useModel(m);renderMine();
+  return true;
+}
+function onSearchData(j){
+  renderResults(j);
+  var n=(j.results||[]).filter(function(r){return r.specs&&r.specs.trMin;}).length;
+  if(applyFound(j)){
+    var f=j.merged.from||1;
+    setStatus("Showing “"+M.name+"”. Numbers were read from "+f+" web page"+(f===1?"":"s")+". Please confirm with the datasheet.");
+    show("s-results",false);show("b-others",n>0);$("b-others").textContent="Not this one? Other matches";
+  }else{
+    show("s-results",true);show("b-others",false);
+    if(!$("editor").hidden)setStatus("Found the throw ratio but some numbers are missing. Fill the orange boxes below, then tap Use this projector.");
+  }
 }
 function doSearch(){
   var q=$("q").value.trim();
-  if(q.length<2){$("s-status").textContent="Type at least two letters of the model name.";return;}
+  if(q.length<2){setStatus("Type at least two letters of the model name.");return;}
   var btn=$("b-go");btn.disabled=true;btn.textContent="Searching…";
-  $("s-status").textContent="Searching the web and reading spec pages for “"+q+"” — this can take up to 30 seconds…";
-  $("s-results").innerHTML="";
+  setStatus("Searching the web and reading spec pages for “"+q+"” — this can take up to 30 seconds…");
+  $("s-results").innerHTML="";show("s-results",false);show("b-others",false);
   var ctl=("AbortController" in window)?new AbortController():null;
   var to=setTimeout(function(){if(ctl)ctl.abort();},55000);
   fetch("api/search?q="+encodeURIComponent(q),{signal:ctl?ctl.signal:undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("Error "+r.status));return j;});})
-  .then(function(j){renderResults(j);})
-  .catch(function(e){$("s-status").textContent="Search did not work ("+(e&&e.name==="AbortError"?"timed out":(e&&e.message)||"offline")+"). You can still enter the specs manually.";})
+  .then(function(j){onSearchData(j);})
+  .catch(function(e){setStatus("Search did not work ("+(e&&e.name==="AbortError"?"timed out":(e&&e.message)||"offline")+"). Check the internet, or tap Edit specs and enter the numbers yourself.");})
   .then(function(){clearTimeout(to);btn.disabled=false;btn.textContent="Search";});
 }
 function setKind(k){setSeg("e-kind",k);show("e-fixed",k==="fixed");show("e-shift",k==="shift");}
 var editorCtx={};
 function openEditor(sp,title,url,domain,query){
   sp=sp||{};
-  show("finder",false);show("editor",true);
+  show("editor",true);
   function f(id,v,req){var el=$(id);el.value=v==null?"":v;el.className=(req&&(v==null||v===""))?"miss":"";}
   f("e-name",((query||title||"")+"").trim()||"My projector");
   f("e-trmin",sp.trMin,true);f("e-trmax",sp.trMax||sp.trMin,true);f("e-lm",sp.lumens);
@@ -679,11 +748,22 @@ function openEditor(sp,title,url,domain,query){
   f("e-up",sp.shiftUp,shift);f("e-down",sp.shiftDown!=null?sp.shiftDown:sp.shiftUp,shift);
   var n=$("e-note");
   if(url){n.innerHTML='Read from <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(domain||url)+'</a> by the search. Orange boxes were not found. Check every number against the datasheet before you rely on it.';}
-  else if(sp.from){n.textContent="Combined from "+sp.from+" web pages by the search. Orange boxes were not found. Check every number against the datasheet before you rely on it.";}
+  else if(sp.from){n.textContent="Combined from "+sp.from+" web page"+(sp.from===1?"":"s")+" by the search. Orange boxes were not found. Check every number against the datasheet before you rely on it.";}
   else{n.textContent="Enter the numbers from the projector's datasheet. Throw ratio = distance ÷ image width.";}
-  editorCtx={res:sp.res,lumens:sp.lumens,zoom:sp.zoom,source:url?("Read from "+(domain||url)+" (verify with the datasheet)."):(sp.from?("Combined from "+sp.from+" web pages (verify with the datasheet)."):"Entered manually.")};
+  editorCtx={res:sp.res,lumens:sp.lumens,zoom:sp.zoom,source:url?("Read from "+(domain||url)+" (verify with the datasheet)."):(sp.from?("Combined from "+sp.from+" web page"+(sp.from===1?"":"s")+" (verify with the datasheet)."):"Entered manually.")};
   $("e-msg").className="msg";
   window.scrollTo(0,0);
+}
+function editCurrent(){
+  var sp={trMin:M.trMin,trMax:M.trMax,na:M.na,lumens:M.lumens,res:M.res};
+  if(!M.offUnknown){
+    if(isShift()){sp.shiftUp=Math.round((M.offHi+.5)*1000)/10;sp.shiftDown=Math.round((-.5-M.offLo)*1000)/10;}
+    else{sp.offPct=Math.round((1+M.offNom)*1000)/10;sp.offTol=Math.round((M.offHi-M.offLo)/2*1000)/10;}
+  }
+  openEditor(sp,M.name,null,null,M.name);
+  $("e-note").textContent="Change any number from the datasheet, then tap Use this projector. Orange boxes are still empty.";
+  editorCtx={res:M.res,lumens:M.lumens,zoom:null,source:M.id===BUILTIN.id?"Edited by you (based on the ViewSonic datasheet).":"Edited by you.",editId:M.id===BUILTIN.id?null:M.id};
+  if(M.zoomTxt)editorCtx.zoomTxt=M.zoomTxt;
 }
 function buildModel(){
   var em=$("e-msg");function bad(t){em.textContent=t;em.className="msg show warn";return null;}
@@ -706,7 +786,8 @@ function buildModel(){
     m.offKind="shift";m.shiftUp=u;m.shiftDown=d;m.offNom=-.5;m.offHi=u/100-.5;m.offLo=-d/100-.5;
     if(m.offHi-m.offLo<=.3){return bad("Lens shift of less than 30% in total is better entered as a fixed offset.");}
   }
-  if(editorCtx.zoom)m.zoomTxt=editorCtx.zoom+"× zoom";
+  if(editorCtx.zoom)m.zoomTxt=editorCtx.zoom+"× zoom";else if(editorCtx.zoomTxt)m.zoomTxt=editorCtx.zoomTxt;
+  if(editorCtx.editId)m.id=editorCtx.editId;
   return m;
 }
 
@@ -726,14 +807,12 @@ function init(){
   var cu=document.createElement("span");cu.className="cus";cu.textContent="or type any size above";pr.appendChild(cu);
   commit($("dist"),function(v){setDistance(dFromInput(v));});
   commit($("size"),function(v){setSize(S.basis,sFromInput(v));});
-  $("zoom").addEventListener("input",function(){setZoom(this.value/1000);});
-  $("lock-d").addEventListener("click",function(){S.lockD=!S.lockD;save();render();});
-  $("lock-s").addEventListener("click",function(){S.lockS=!S.lockS;save();render();});
+  $("slide").addEventListener("input",function(){var r=sliderRange();moveProjector(r.lo+(this.value/1000)*(r.hi-r.lo));});
   [["seg-du","du"],["seg-su","su"],["seg-mount","mount"],["seg-basis","basis"]].forEach(function(p){
     $(p[0]).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S[p[1]]=b.getAttribute("data-v");save();render();checkLimits();});
   });
   $("e-kind").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;setKind(b.getAttribute("data-v"));});
-  $("asp").addEventListener("change",function(){var old=imgFromWP(S.WP).diag;S.asp=this.value;S.WP=wpFromDiag(old);save();render();checkLimits();});
+  $("asp").addEventListener("change",function(){var old=imgFromWP(S.WP).diag;S.asp=this.value;S.WP=wpFromDiag(old);S.WT=S.WP;save();render();checkLimits();});
   $("b-near").addEventListener("click",function(){atRange("near");});
   $("b-far").addEventListener("click",function(){atRange("far");});
   $("b-small").addEventListener("click",function(){atRange("small");});
@@ -741,16 +820,15 @@ function init(){
   $("gain").addEventListener("change",function(){S.gain=+this.value||1;save();render();});
   commitOpt($("ceilh"),"ceilH");commitOpt($("scrb"),"scrB");
   $("b-share").addEventListener("click",shareSetup);
-  $("b-find").addEventListener("click",openFinder);
-  $("b-close-find").addEventListener("click",function(){show("finder",false);});
+  $("b-edit").addEventListener("click",editCurrent);
+  $("b-others").addEventListener("click",function(){var r=$("s-results");r.hidden=!r.hidden;$("b-others").textContent=r.hidden?"Not this one? Other matches":"Hide other matches";});
   $("b-go").addEventListener("click",doSearch);
   $("q").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("q").blur();doSearch();}});
-  $("b-manual").addEventListener("click",function(){openEditor({},null,null,null,$("q").value);});
   $("e-cancel").addEventListener("click",function(){show("editor",false);});
-  $("e-use").addEventListener("click",function(){var m=buildModel();if(!m)return;show("editor",false);useModel(m);window.scrollTo(0,0);});
-  $("e-save").addEventListener("click",function(){var m=buildModel();if(!m)return;var a=mine();a.push(m);saveMine(a);show("editor",false);useModel(m);window.scrollTo(0,0);});
-  renderModel();render();checkLimits();
-  window.TC={S:S,get M(){return M;},BUILTIN:BUILTIN,dist:dist,tr:tr,imgFromWP:imgFromWP,wpFromDiag:wpFromDiag,render:render,setDistance:setDistance,setSize:setSize,setZoom:setZoom,atRange:atRange,useModel:useModel,openEditor:openEditor,buildModel:buildModel,renderResults:renderResults,summary:summary,installCalc:installCalc,lumensNum:lumensNum,setDiagInches:setDiagInches};
+  $("e-use").addEventListener("click",function(){var m=buildModel();if(!m)return;show("editor",false);storeModel(m);useModel(m);renderMine();window.scrollTo(0,0);});
+  if(!(S.WT>0))S.WT=S.WP;
+  renderModel();renderMine();render();checkLimits();
+  window.TC={S:S,get M(){return M;},BUILTIN:BUILTIN,dist:dist,tr:tr,imgFromWP:imgFromWP,wpFromDiag:wpFromDiag,render:render,setDistance:setDistance,setSize:setSize,setZoom:setZoom,atRange:atRange,useModel:useModel,openEditor:openEditor,buildModel:buildModel,renderResults:renderResults,summary:summary,installCalc:installCalc,lumensNum:lumensNum,setDiagInches:setDiagInches,moveProjector:moveProjector,sliderRange:sliderRange,applyFound:applyFound,onSearchData:onSearchData,editCurrent:editCurrent,renderMine:renderMine};
   if("serviceWorker" in navigator&&location.protocol!=="file:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
 }
 init();
