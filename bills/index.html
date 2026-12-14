@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AN Bills</title>
+<meta name="theme-color" content="#0c1512">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AN Bills">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0c1512;--card:#13201c;--card2:#192a25;--line:#28403a;--tx:#eef5f2;--mut:#93aba3;--acc:#43d19e;--acc2:#2fb886;--warn:#ffb25e;--bad:#ff7b72;--blue:#7cb8ff}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 28px) env(safe-area-inset-left)}
+.wrap{max-width:680px;margin:0 auto;padding:10px 16px 0;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:12px}
+header img{width:44px;height:44px;border-radius:11px;flex:none}
+.brand{font-size:11px;letter-spacing:.22em;color:var(--acc);font-weight:700}
+h1{margin:0;font-size:22px;line-height:1.1;font-weight:800}
+.upd{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.upd .ic{font-size:16px;line-height:1;display:inline-block}
+.upd.busy .ic{animation:spin 1s linear infinite}
+.upd.new{border-color:var(--acc);color:var(--acc);animation:glow 1.6s ease-out infinite}
+.upd:disabled{opacity:.75}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{0%{box-shadow:0 0 0 0 #43d19e88}70%{box-shadow:0 0 0 10px #43d19e00}100%{box-shadow:0 0 0 0 #43d19e00}}
+.cam{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;height:170px;border:0;border-radius:22px;cursor:pointer;
+  background:linear-gradient(160deg,#4ee0aa,#23a877);color:#062018;font:inherit;font-weight:800;font-size:20px;box-shadow:0 10px 30px #23a87740}
+.cam:active{transform:scale(.985)}
+.cam svg{width:58px;height:58px}
+.row{display:flex;gap:10px}
+.btn{flex:1;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-weight:700;font-size:15px;padding:0 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.small{height:38px;font-size:14px;border-radius:12px;flex:none}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#062018}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.5}
+.ups{display:flex;flex-direction:column;gap:8px}
+.up{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 10px}
+.up img,.up .pdf{width:44px;height:44px;border-radius:9px;object-fit:cover;flex:none;background:#0a110f}
+.up .t{flex:1;font-size:14px}
+.up .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up .t span{color:var(--mut)}
+.up.err{border-color:var(--bad)}
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.search{position:sticky;top:0;z-index:5;padding:6px 0;background:var(--bg)}
+.sbox{display:flex;align-items:center;gap:8px;height:50px;border-radius:15px;border:1px solid var(--line);background:var(--card2);padding:0 12px}
+.sbox svg{width:20px;height:20px;flex:none;color:var(--mut)}
+.sbox input{flex:1;height:100%;border:0;background:transparent;color:var(--tx);font:inherit;font-size:17px;outline:none}
+.sbox button{border:0;background:none;color:var(--mut);font-size:20px;padding:4px;cursor:pointer}
+.meta{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:13px;margin:2px 2px 0}
+.soon{background:#2a2112;border:1px solid #5c4720;border-radius:16px;padding:10px 12px}
+.soon h3{margin:0 0 6px;font-size:14px;color:var(--warn)}
+.soon button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tx);font:inherit;font-size:14px;padding:5px 0;cursor:pointer}
+.list{display:flex;flex-direction:column;gap:10px}
+.bill{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;cursor:pointer;text-align:left;color:var(--tx);font:inherit;width:100%}
+.bill .th{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#0a110f;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;font-weight:800}
+.bill .b{flex:1;display:flex;flex-direction:column;gap:3px}
+.bill .ti{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bill .sub{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+.tag.ok{color:var(--acc);border-color:#2a6b53}
+.tag.soon{color:var(--warn);border-color:#6b5124}
+.tag.exp{color:#7f8f8a}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;font-size:15px}
+.foot{text-align:center;color:#5f7770;font-size:12px;padding:10px 0}
+/* detail */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 24px) env(safe-area-inset-left)}
+.sheet[hidden]{display:none}
+.sh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.sh h2{flex:1;margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{border:0;background:var(--card2);color:var(--tx);width:40px;height:40px;border-radius:12px;font-size:22px;cursor:pointer;flex:none}
+.pages{display:flex;flex-direction:column;gap:10px}
+.pages img{width:100%;border-radius:14px;background:#0a110f;display:block}
+.pdfbox{display:flex;align-items:center;justify-content:center;height:120px;border-radius:14px;background:var(--card2);border:1px solid var(--line);color:var(--blue);font-weight:800;text-decoration:none}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:15px}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.ed{display:flex;gap:8px}
+.ed input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:16px;padding:0 12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+summary{cursor:pointer;font-weight:700;color:var(--mut)}
+pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,Menlo,monospace;color:#c9d8d3;margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:#e9f7f1;color:#062018;font-weight:700;padding:10px 16px;border-radius:12px;z-index:40;max-width:90vw;box-shadow:0 8px 24px #0008}
+.toast[hidden]{display:none}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icon-192.png" alt="">
+    <div><div class="brand">AUDIO NATION</div><h1>Bills</h1></div>
+    <button type="button" class="upd" id="b-upd"><span class="ic" aria-hidden="true">⟳</span><span id="upd-t">Update</span></button>
+  </header>
+
+  <button type="button" class="cam" id="b-cam" aria-label="Take a photo of a bill">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4A1.5 1.5 0 0 1 9.85 5h4.3a1.5 1.5 0 0 1 1.25.6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9.5A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13.3" r="3.6"/></svg>
+    Take photo of bill
+  </button>
+  <div class="row"><button type="button" class="btn" id="b-pick">Photos / PDF file</button></div>
+  <input type="file" id="f-cam" accept="image/*" capture="environment">
+  <input type="file" id="f-pick" accept="image/*,application/pdf" multiple>
+  <input type="file" id="f-page" accept="image/*" capture="environment">
+
+  <div class="search">
+    <div class="sbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="q" placeholder="Search: Safari bag, LG AC, shop…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search bills">
+      <button type="button" id="q-x" aria-label="Clear search" hidden>×</button>
+    </div>
+  </div>
+  <div class="ups" id="ups"></div>
+  <div class="meta"><span id="count"></span><span id="state"></span></div>
+  <div class="soon" id="soon" hidden></div>
+  <div class="list" id="list"></div>
+  <div class="foot" id="ver"></div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sh"><button type="button" class="back" id="d-back" aria-label="Back">‹</button><h2 id="d-title"></h2></div>
+  <div class="wrap" id="d-body"></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+var APP_VER="1.0.0";
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var toastT;function toast(t){var el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true;},2600);}
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtDate(iso){if(!iso)return "";var p=iso.slice(0,10).split("-");return (+p[2])+" "+MON[+p[1]-1]+" "+p[0];}
+function fmtAmt(a){if(a==null)return "";try{return "₹"+Number(a).toLocaleString("en-IN",{maximumFractionDigits:2});}catch(e){return "₹"+a;}}
+function daysTo(iso){var t=new Date(iso+"T23:59:59");return Math.round((t-new Date())/864e5);}
+function warrTag(b){
+  if(!b.warrantyUntil)return "";
+  var d=daysTo(b.warrantyUntil),txt=fmtDate(b.warrantyUntil);
+  if(d<0)return '<span class="tag exp">Warranty ended '+esc(txt)+'</span>';
+  if(d<=60)return '<span class="tag soon">Warranty ends '+esc(txt)+'</span>';
+  return '<span class="tag ok">Warranty till '+esc(txt)+'</span>';
+}
+function api(method,url,body){
+  return fetch(url,{method:method,headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined,cache:"no-store"})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;});});
+}
+
+/* ---------- photos: shrink on the phone before sending ---------- */
+function loadImg(file){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){res({im:im,url:url});};
+    im.onerror=function(){URL.revokeObjectURL(url);rej(new Error("This photo could not be opened"));};
+    im.src=url;
+  });
+}
+function drawTo(im,max,q){
+  var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,max/Math.max(w,h));
+  var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);
+  var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",q);
+}
+function prepare(file){
+  if(file.type==="application/pdf"||/\.pdf$/i.test(file.name||"")){
+    if(file.size>28*1024*1024)return Promise.reject(new Error("PDF is too big (max 28 MB)"));
+    return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res({file:String(r.result).replace(/^data:[^;,]*/,"data:application/pdf"),thumb:null,pdf:true});};r.onerror=function(){rej(new Error("Could not read the PDF"));};r.readAsDataURL(file);});
+  }
+  return loadImg(file).then(function(o){
+    var full=drawTo(o.im,2400,.86),th=drawTo(o.im,360,.72);URL.revokeObjectURL(o.url);
+    return {file:full,thumb:th,pdf:false};
+  });
+}
+
+/* ---------- uploads ---------- */
+var lastBill=null,lastBillT=0;
+function upCard(prep,label){
+  var d=document.createElement("div");d.className="up";
+  d.innerHTML=(prep.thumb?'<img alt="" src="'+prep.thumb+'">':'<div class="pdf" style="display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--blue)">PDF</div>')+
+    '<div class="t"><b>'+esc(label)+'</b><span class="s">Saving…</span><div class="bar"><i></i></div></div>';
+  var U=$("ups");U.prepend(d);
+  [].slice.call(U.children,3).forEach(function(c){if(!c.classList.contains("err")&&c.querySelector(".bar")===null)c.remove();});
+  return d;
+}
+function send(url,prep,card){
+  return new Promise(function(res,rej){
+    var x=new XMLHttpRequest();x.open("POST",url);x.setRequestHeader("Content-Type","application/json");
+    x.upload.onprogress=function(e){if(e.lengthComputable)card.querySelector(".bar i").style.width=Math.round(e.loaded/e.total*100)+"%";};
+    x.onload=function(){var j={};try{j=JSON.parse(x.responseText);}catch(e){}if(x.status>=200&&x.status<300)res(j);else rej(new Error(j.error||("Server said "+x.status)));};
+    x.onerror=function(){rej(new Error("No connection to the NAS"));};
+    x.ontimeout=function(){rej(new Error("Upload timed out"));};x.timeout=180000;
+    x.send(JSON.stringify({file:prep.file,thumb:prep.thumb}));
+  });
+}
+function uploadOne(file,toBill){
+  var card=null;
+  return prepare(file).then(function(prep){
+    card=upCard(prep,toBill?"Adding a page…":"New bill");
+    var go=function(){
+      card.classList.remove("err");card.querySelector(".s").textContent="Saving…";
+      return send(toBill?"/api/bills/"+toBill+"/pages":"/api/bills",prep,card).then(function(b){
+        card.querySelector(".bar").remove();
+        card.querySelector(".s").textContent="Saved on the NAS ✓ Reading the bill…";
+        lastBill=b.id;lastBillT=Date.now();
+        addPageBtn(card,b.id);
+        watch(b.id,card);loadList();
+        return b;
+      },function(e){
+        card.classList.add("err");card.querySelector(".s").textContent="Not saved: "+e.message;
+        var r=document.createElement("button");r.className="btn small acc";r.textContent="Retry";
+        r.onclick=function(){r.remove();go();};card.appendChild(r);
+      });
+    };
+    return go();
+  }).catch(function(e){toast(e.message);});
+}
+function addPageBtn(card,id){
+  if(card.querySelector(".addp"))return;
+  var a=document.createElement("button");a.className="btn small addp";a.textContent="+ Page";a.title="Add another page to this bill";
+  a.onclick=function(){pageTarget=id;$("f-page").click();};card.appendChild(a);
+}
+function watch(id,card,n){
+  n=n||0;
+  setTimeout(function(){
+    api("GET","/api/bills/"+id).then(function(b){
+      if(b.status==="queued"||b.status==="reading"){if(n<90)watch(id,card,n+1);return;}
+      var t=card.querySelector(".t");
+      t.querySelector("b").textContent=b.title||"Bill";
+      t.querySelector(".s").textContent=[fmtDate(b.date),fmtAmt(b.amount),b.warrantyUntil?"warranty till "+fmtDate(b.warrantyUntil):""].filter(Boolean).join(" · ")||(b.status==="notext"?"Saved. No text could be read.":"Saved.");
+      card.onclick=function(e){if(e.target.closest("button"))return;openBill(id);};card.style.cursor="pointer";
+      loadList();
+      setTimeout(function(){if(card.parentNode&&!card.classList.contains("err"))card.remove();},30000);
+    }).catch(function(){if(n<90)watch(id,card,n+1);});
+  },n<5?1500:3000);
+}
+var pageTarget=null;
+function handleFiles(list,toBill){
+  var files=[].slice.call(list||[]);if(!files.length)return;
+  var p=Promise.resolve();
+  files.forEach(function(f){p=p.then(function(){return uploadOne(f,toBill);});});
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ---------- list + search ---------- */
+var BILLS=[],qT,listReq=0;
+function thumbOf(b){var p=b.pages[0];return p&&p.thumb?p.thumb:(p&&p.mime!=="application/pdf"?p.url:null);}
+function card(b){
+  var th=thumbOf(b);
+  var sub=[fmtDate(b.date),fmtAmt(b.amount),b.pages.length>1?b.pages.length+" pages":""].filter(Boolean).join(" · ");
+  var tags=(b.brands||[]).slice(0,3).map(function(x){return '<span class="tag">'+esc(x)+'</span>';}).join("")+warrTag(b);
+  if(b.status==="queued"||b.status==="reading")tags+='<span class="tag">Reading…</span>';
+  return '<button type="button" class="bill" data-id="'+b.id+'">'+(th?'<img class="th" loading="lazy" alt="" src="'+esc(th)+'">':'<div class="th">PDF</div>')+
+    '<div class="b"><div class="ti">'+esc(b.title||"Bill")+'</div><div class="sub">'+esc(sub)+(b.shop&&b.title&&b.title.indexOf(b.shop)<0?" · "+esc(b.shop):"")+'</div>'+(tags?'<div class="tags">'+tags+'</div>':"")+'</div></button>';
+}
+function renderList(q,total){
+  var L=$("list");
+  if(!BILLS.length){L.innerHTML='<div class="empty">'+(q?"No bill found for “"+esc(q)+"”. Try one word, like the brand or shop name.":"No bills yet. Tap the green button and take a photo of a bill.")+'</div>';}
+  else L.innerHTML=BILLS.map(card).join("");
+  $("count").textContent=q?(BILLS.length+" of "+total+" bills"):(total+" bill"+(total===1?"":"s")+" on the NAS");
+  // warranty ending soon (only on the full list)
+  var S=$("soon");
+  if(q){S.hidden=true;return;}
+  var soon=BILLS.filter(function(b){if(!b.warrantyUntil)return false;var d=daysTo(b.warrantyUntil);return d>=0&&d<=60;});
+  if(!soon.length){S.hidden=true;return;}
+  S.hidden=false;
+  S.innerHTML='<h3>Warranty ending soon</h3>'+soon.map(function(b){return '<button type="button" data-id="'+b.id+'">'+esc(b.title)+' · ends '+esc(fmtDate(b.warrantyUntil))+' ('+daysTo(b.warrantyUntil)+' days)</button>';}).join("");
+}
+function loadList(){
+  var q=$("q").value.trim(),my=++listReq;
+  $("state").textContent="";
+  return api("GET","/api/bills?q="+encodeURIComponent(q)).then(function(j){
+    if(my!==listReq)return;BILLS=j.bills||[];renderList(q,j.total||0);
+  }).catch(function(e){if(my!==listReq)return;$("state").textContent="Cannot reach the NAS";});
+}
+
+/* ---------- one bill ---------- */
+var CUR=null;
+function openBill(id){
+  api("GET","/api/bills/"+id).then(function(b){CUR=b;renderBill();$("sheet").hidden=false;$("sheet").scrollTop=0;
+    try{history.pushState({bill:id},"");}catch(e){}}).catch(function(e){toast(e.message);});
+}
+function closeBill(){if($("sheet").hidden)return;$("sheet").hidden=true;CUR=null;loadList();}
+function renderBill(){
+  var b=CUR;$("d-title").textContent=b.title||"Bill";
+  var pages=b.pages.map(function(p,i){
+    return p.mime==="application/pdf"?'<a class="pdfbox" href="'+esc(p.url)+'" target="_blank" rel="noopener">Open PDF (page file '+(i+1)+')</a>'
+      :'<a href="'+esc(p.url)+'" target="_blank" rel="noopener"><img alt="Bill page '+(i+1)+'" src="'+esc(p.url)+'"></a>';
+  }).join("");
+  var kv=[["Bill date",fmtDate(b.date)+(b.dateFound===false?" (date not found on bill, this is the day it was saved)":"")],["Amount",fmtAmt(b.amount)||"—"],
+    ["Shop",b.shop||"—"],["Brand",(b.brands||[]).join(", ")||"—"],
+    ["Warranty",b.warrantyUntil?("till "+fmtDate(b.warrantyUntil)+(b.warrantyMonths?" ("+(b.warrantyMonths%12?b.warrantyMonths+" months":(b.warrantyMonths/12)+" year"+(b.warrantyMonths>12?"s":""))+")":"")):"not found on the bill"],
+    ["Saved",fmtDate(b.created)+" "+b.created.slice(11,16)],["Pages",String(b.pages.length)]];
+  var reading=b.status==="queued"||b.status==="reading";
+  $("d-body").innerHTML='<div class="pages">'+pages+'</div>'+
+    '<div class="row"><button type="button" class="btn acc" id="d-share">Share</button><button type="button" class="btn" id="d-page">+ Add page</button></div>'+
+    (reading?'<div class="empty" style="padding:6px">Reading the bill…</div>':"")+
+    '<dl class="kv">'+kv.map(function(r){return "<dt>"+esc(r[0])+"</dt><dd>"+esc(r[1])+"</dd>";}).join("")+'</dl>'+
+    '<div class="ed"><input id="d-name" value="'+esc(b.title||"")+'" aria-label="Name of this bill" placeholder="Name of this bill"><button type="button" class="btn small" id="d-save">Rename</button></div>'+
+    '<div class="ed"><input id="d-note" value="'+esc(b.note||"")+'" aria-label="Note" placeholder="Note (optional), e.g. bought for office"><button type="button" class="btn small" id="d-nsave">Save note</button></div>'+
+    '<details><summary>Text read from the bill</summary><pre>'+esc(b.text||"(nothing read yet)")+'</pre></details>'+
+    '<div class="row"><button type="button" class="btn" id="d-read">Read again</button><button type="button" class="btn bad" id="d-del">Delete</button></div>';
+  $("d-share").onclick=shareBill;
+  $("d-page").onclick=function(){pageTarget=b.id;$("f-page").click();};
+  $("d-save").onclick=function(){var t=$("d-name").value.trim();if(!t)return;api("PATCH","/api/bills/"+b.id,{title:t}).then(function(n){CUR.title=n.title;CUR.pages=n.pages;$("d-title").textContent=n.title;toast("Renamed");});};
+  $("d-nsave").onclick=function(){api("PATCH","/api/bills/"+b.id,{note:$("d-note").value}).then(function(){toast("Note saved");});};
+  $("d-read").onclick=function(){api("POST","/api/bills/"+b.id+"/read-again").then(function(){toast("Reading again…");setTimeout(function(){if(CUR&&CUR.id===b.id)openBill(b.id);},6000);});};
+  $("d-del").onclick=function(){if(!confirm("Delete this bill? It is moved to the _deleted folder on the NAS."))return;api("DELETE","/api/bills/"+b.id).then(function(){toast("Deleted");history.back();});};
+  if(reading)setTimeout(function(){if(CUR&&CUR.id===b.id&&!$("sheet").hidden)api("GET","/api/bills/"+b.id).then(function(n){if(CUR&&CUR.id===n.id){CUR=n;renderBill();}});},3000);
+}
+function shareBill(){
+  var b=CUR;
+  var name=(b.title||"Bill").replace(/[^A-Za-z0-9 ._-]+/g," ").trim()||"Bill";
+  if(navigator.canShare&&window.File){
+    Promise.all(b.pages.map(function(p,i){return fetch(p.url).then(function(r){return r.blob();}).then(function(bl){
+      var ext=p.mime==="application/pdf"?".pdf":".jpg";return new File([bl],name+(b.pages.length>1?" p"+(i+1):"")+ext,{type:p.mime});});}))
+    .then(function(files){
+      if(navigator.canShare({files:files}))return navigator.share({files:files,title:name});
+      window.open(b.pages[0].url,"_blank");
+    }).catch(function(e){if(e&&e.name!=="AbortError")window.open(b.pages[0].url,"_blank");});
+  }else window.open(b.pages[0].url,"_blank");
+}
+
+/* ---------- updates ---------- */
+var updWaiting=null,updBusy=false;
+function vNewer(a,b){var x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(var i=0;i<3;i++){var p=x[i]||0,q=y[i]||0;if(p!==q)return p>q;}return false;}
+function getVersion(){return fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});}
+function updLabel(t,cls){var b=$("b-upd");$("upd-t").textContent=t;b.classList.toggle("new",cls==="new");b.classList.toggle("busy",cls==="busy");b.disabled=(cls==="busy");}
+function updIdle(){if(updWaiting)updLabel("New version","new");else updLabel("Update","");}
+function checkUpdate(quiet){
+  return getVersion().then(function(j){
+    updWaiting=(j&&vNewer(j.version,APP_VER))?j.version:null;
+    if(quiet||updWaiting)updIdle();else{updLabel("Latest v"+APP_VER+" ✓","");setTimeout(updIdle,3000);}
+  }).catch(function(){if(!quiet){updLabel("Cannot check","");setTimeout(updIdle,3000);}});
+}
+function clearCaches(){
+  var p=[];
+  try{if(window.caches&&caches.keys)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x);}));}));}catch(e){}
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister();}));}));}catch(e){}
+  return Promise.all(p).catch(function(){});
+}
+function doUpdate(){
+  if(updBusy)return;updBusy=true;updLabel("Checking…","busy");
+  getVersion().then(function(j){
+    if(!(j&&vNewer(j.version,APP_VER))){updWaiting=null;updBusy=false;updLabel("Latest v"+APP_VER+" ✓","");setTimeout(updIdle,3000);loadList();return;}
+    updLabel("Updating to v"+j.version+"…","busy");
+    return clearCaches().then(function(){location.replace(location.pathname+"?v="+encodeURIComponent(j.version));});
+  }).catch(function(){updBusy=false;updLabel("Cannot check","");setTimeout(updIdle,3000);});
+}
+
+/* ---------- wiring ---------- */
+$("b-cam").onclick=function(){$("f-cam").click();};
+$("b-pick").onclick=function(){$("f-pick").click();};
+$("f-cam").onchange=function(){handleFiles(this.files,null);this.value="";};
+$("f-pick").onchange=function(){handleFiles(this.files,null);this.value="";};
+$("f-page").onchange=function(){var t=pageTarget;handleFiles(this.files,t);this.value="";if(CUR&&t===CUR.id)setTimeout(function(){openBill(t);},2500);};
+$("q").addEventListener("input",function(){$("q-x").hidden=!this.value;clearTimeout(qT);qT=setTimeout(loadList,220);});
+$("q").addEventListener("keydown",function(e){if(e.key==="Enter"){clearTimeout(qT);loadList();this.blur();}});
+$("q-x").onclick=function(){$("q").value="";this.hidden=true;loadList();};
+$("list").addEventListener("click",function(e){var b=e.target.closest(".bill");if(b)openBill(b.getAttribute("data-id"));});
+$("soon").addEventListener("click",function(e){var b=e.target.closest("button[data-id]");if(b)openBill(b.getAttribute("data-id"));});
+$("d-back").onclick=function(){history.back();};
+window.addEventListener("popstate",function(){closeBill();});
+$("b-upd").onclick=doUpdate;
+$("ver").textContent="AN Bills v"+APP_VER;
+checkUpdate(true);setInterval(function(){checkUpdate(true);},30*60*1000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden){checkUpdate(true);loadList();}});
+if("serviceWorker" in navigator&&location.protocol!=="file:"){try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}}
+loadList();
+window.AB={loadList:loadList,openBill:openBill,checkUpdate:checkUpdate,APP_VER:APP_VER};
+</script>
+</body>
+</html>
