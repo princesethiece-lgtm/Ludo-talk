@@ -138,7 +138,7 @@ input[type=file]{display:none}
 <div class="toast" id="toast" hidden></div>
 
 <script>
-var APP_VER="1.0.1";
+var APP_VER="1.1.0";
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 var toastT;function toast(t){var el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true;},2600);}
@@ -179,7 +179,7 @@ function prepare(file){
     return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res({file:String(r.result).replace(/^data:[^;,]*/,"data:application/pdf"),thumb:null,pdf:true});};r.onerror=function(){rej(new Error("Could not read the PDF"));};r.readAsDataURL(file);});
   }
   return loadImg(file).then(function(o){
-    var full=drawTo(o.im,2400,.86),th=drawTo(o.im,360,.72);URL.revokeObjectURL(o.url);
+    var full=drawTo(o.im,3200,.88),th=drawTo(o.im,360,.72);URL.revokeObjectURL(o.url);
     return {file:full,thumb:th,pdf:false};
   });
 }

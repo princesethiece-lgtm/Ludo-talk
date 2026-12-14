@@ -1,7 +1,8 @@
 """AN Bills - photograph a bill or warranty card, keep it on the NAS, find it again by typing.
 
-Python standard library only. Needs the `tesseract` (OCR) and `pdftotext` / `pdftoppm` programs
-for reading bills; without them bills are still saved, just not read.
+Python standard library, plus Pillow when present (finds the paper in a photo before reading it).
+Needs the `tesseract` (OCR) and `pdftotext` / `pdftoppm` programs for reading bills; without them
+bills are still saved, just not read.
 
 Layout on disk (BILLS_DIR, default /data/Bills):
   Bills/2026/12/2026-12-14_Safari-Bag-House_ab12cd_p1.jpg   the photo or PDF (one file per page)
@@ -12,6 +13,10 @@ Layout on disk (BILLS_DIR, default /data/Bills):
 import json, os, re, sys, time, uuid, base64, shutil, threading, queue, subprocess, datetime, mimetypes, tempfile
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
+try:
+    from PIL import Image, ImageOps, ImageFilter
+except Exception:  # Pillow missing: whole-photo reading only
+    Image = None
 
 WWW = os.environ.get("WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 BILLS = os.environ.get("BILLS_DIR", "/data/Bills")
@@ -20,6 +25,8 @@ MAX_BODY = 40 * 1024 * 1024
 NOCACHE = ("index.html", "sw.js", "manifest.webmanifest", "version.json")
 LOCK = threading.RLock()
 OCRQ = queue.Queue()
+OCR_VER = 2          # bump when reading gets better: older bills are read again in the background
+os.environ.setdefault("OMP_THREAD_LIMIT", "2")   # keep tesseract from taking every NAS core
 INDEX = os.path.join(BILLS, "index.json")
 
 os.makedirs(BILLS, exist_ok=True)
@@ -65,7 +72,8 @@ R_BRAND = re.compile(r"(?<![A-Za-z])(" + BRANDS + r")(?![A-Za-z])", re.I)
 BRAND_CANON = {b.lower(): b for b in BRANDS.split("|")}
 MONTHS = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 SKIP_SHOP = re.compile(r"^(tax\s*invoice|invoice|retail\s*invoice|bill(\s*of\s*supply)?|cash\s*memo|original|duplicate|gstin?|gst\b|estimate|receipt|"
-                       r"welcome|thank|customer|copy|page\s*\d|date|time|no\b|ph|mob|tel|www|http|email)", re.I)
+                       r"welcome|thank|customer|copy|page\s*\d|date|time|no\b|ph|mob|tel|www|http|email|you\s*have\s*saved|pos\b|"
+                       r"(acti)?\w{0,4}vate\s*warr|warrant|scan\s*to|register|by\s*scanning|place\s*of\s*supply|store\b|cashier)", re.I)
 
 def run(cmd, timeout=150):
     try:
@@ -93,8 +101,90 @@ def read_file(path, mime):
                 out.append(run(["tesseract", os.path.join(td, f), "stdout", "-l", "eng", "--psm", "3"]))
         return "\n".join(out)
     if have("tesseract"):
-        return run(["tesseract", path, "stdout", "-l", "eng", "--psm", "3"])
+        return ocr_photo(path)
     return ""
+
+def tess(path, psm=3):
+    return run(["tesseract", path, "stdout", "-l", "eng", "--psm", str(psm)], timeout=240)
+
+def paper_boxes(g):
+    """Bright areas big enough to be a bill, receipt or warranty card (photo usually has a dark background,
+    a hand, a bedsheet...). Tried at three brightness levels so paper next to a hand is still found alone."""
+    W = 160
+    sc = g.width / W
+    H = max(1, int(g.height / sc))
+    sm = g.resize((W, H), Image.BILINEAR).filter(ImageFilter.MedianFilter(3))
+    px = sm.load()
+    tot = W * H
+    found = []
+    for thr in (150, 180, 205):
+        seen = bytearray(tot)
+        for y in range(H):
+            for x in range(W):
+                if seen[y * W + x] or px[x, y] < thr:
+                    continue
+                st = [(x, y)]; seen[y * W + x] = 1; n = 0; x0 = x1 = x; y0 = y1 = y
+                while st:
+                    cx, cy = st.pop(); n += 1
+                    if cx < x0: x0 = cx
+                    if cx > x1: x1 = cx
+                    if cy < y0: y0 = cy
+                    if cy > y1: y1 = cy
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < W and 0 <= ny < H and not seen[ny * W + nx] and px[nx, ny] >= thr:
+                            seen[ny * W + nx] = 1; st.append((nx, ny))
+                if n > tot * 0.02 and (x1 - x0) > W * 0.12 and (y1 - y0) > H * 0.06 and n < tot * 0.92:
+                    m = 3
+                    found.append((max(0, int((x0 - m) * sc)), max(0, int((y0 - m) * sc)),
+                                  min(g.width, int((x1 + m + 1) * sc)), min(g.height, int((y1 + m + 1) * sc))))
+    boxes = []
+    for b in sorted(found, key=lambda b: (b[2] - b[0]) * (b[3] - b[1])):
+        if all(iou(b, k) < 0.97 for k in boxes):
+            boxes.append(b)
+    return boxes[:5]
+
+def iou(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0])); iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    ua = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / ua if ua else 0
+
+def ocr_photo(path):
+    """Read every bit of text on a photo: each piece of paper on its own (cropped, enlarged, contrast up),
+    then the whole photo. The texts are joined, so search finds a word if any pass read it."""
+    if Image is None:
+        return tess(path)
+    try:
+        im = ImageOps.exif_transpose(Image.open(path)).convert("L")
+    except Exception as e:
+        print("photo open failed", path, e, flush=True)
+        return tess(path)
+    if max(im.size) > 3600:
+        f = 3600 / max(im.size)
+        im = im.resize((int(im.width * f), int(im.height * f)), Image.LANCZOS)
+    out = []
+    with tempfile.TemporaryDirectory() as td:
+        def read(img, psm=3):
+            p = os.path.join(td, "x.png"); img.save(p)
+            return tess(p, psm)
+        try:
+            boxes = paper_boxes(im)
+        except Exception as e:
+            print("paper search failed", e, flush=True); boxes = []
+        for b in boxes:
+            c = im.crop(b)
+            k = min(2.0, (16e6 / (c.width * c.height)) ** 0.5)   # enlarge small print, but stay under ~16 MP
+            if k > 1.05:
+                c = c.resize((int(c.width * k), int(c.height * k)), Image.LANCZOS)
+            c = ImageOps.autocontrast(c, cutoff=1)
+            out.append(read(c, 6))   # one block of text: best for receipts
+            out.append(read(c, 3))   # columns: best for cards and A4 bills
+        k = min(2.0, 3600 / max(im.size))
+        whole = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS) if k > 1.05 else im
+        out.append(read(whole))
+        if not boxes:
+            out.append(read(whole, 11))
+    return "\n\f\n".join(t.strip() for t in out if t and t.strip())   # \f = one reading pass
 
 def parse_date(text):
     t = text
@@ -121,7 +211,7 @@ def parse_date(text):
             dt = datetime.date(y, mo, d)
         except ValueError:
             continue
-        if datetime.date(1995, 1, 1) <= dt <= now + datetime.timedelta(days=2):
+        if datetime.date(2008, 1, 1) <= dt <= now + datetime.timedelta(days=2):
             return dt.isoformat()
     return None
 
@@ -138,7 +228,7 @@ def parse_amount(text):
     best = None
     lines = text.splitlines()
     for i, ln in enumerate(lines):
-        if R_TOTAL.search(ln) and not re.search(r"sub\s*total|total\s*(qty|quantity|items?)|discount|tax\b|gst|round", ln, re.I):
+        if R_TOTAL.search(ln) and not re.search(r"sub\s*total|total\s*(qty|quantity|items?)|discount|tax\b|gst|round|sav(ed|ing)|gross|mrp|taxable", ln, re.I):
             seg = ln + " " + (lines[i + 1] if i + 1 < len(lines) and not R_MONEY.search(ln[R_TOTAL.search(ln).end():]) else "")
             vals = [money(v) for v in R_MONEY.findall(seg[R_TOTAL.search(seg).end():] if R_TOTAL.search(seg) else seg)]
             vals = [v for v in vals if v and 1 <= v < 5_000_000 and not (1990 <= v <= 2100 and float(v).is_integer())]
@@ -148,7 +238,7 @@ def parse_amount(text):
     if best is None:
         vals = []
         for ln in lines:
-            if re.search(r"₹|rs\.?|inr|amount|price|mrp", ln, re.I):
+            if re.search(r"₹|rs\.?|inr|amount|price|mrp", ln, re.I) and not re.search(r"sav(ed|ing)|discount|gross|mrp", ln, re.I):
                 vals += [money(v) for v in R_MONEY.findall(ln)]
         vals = [v for v in vals if v and 10 <= v < 5_000_000 and not (1990 <= v <= 2100 and float(v).is_integer())]
         if vals:
@@ -170,7 +260,31 @@ def parse_warranty(text):
                 return months
     return None
 
+KNOWN_SHOPS = ["Smart Bazaar", "Reliance Digital", "Reliance Trends", "Reliance Smart", "Croma", "Vijay Sales", "DMart",
+               "Lifestyle", "Shoppers Stop", "Pantaloons", "Westside", "Decathlon", "Amazon", "Flipkart", "Tata Cliq",
+               "Myntra", "Nykaa", "Big Bazaar", "Spencer", "More Retail", "Apple Store", "Samsung Plaza", "Sangeetha",
+               "Poorvika", "Bajaj Electronics", "Ikea", "Home Centre", "Max Fashion", "Zudio", "Trends", "Lulu"]
+R_KNOWN = re.compile(r"(?<![A-Za-z])(" + "|".join(re.escape(x).replace(r"\ ", r"\s*") for x in KNOWN_SHOPS) + r")(?![A-Za-z])", re.I)
+
+def close_known(s):
+    """'SMARy BAZAAn' -> 'Smart Bazaar' (a known shop name read with a few mistakes)."""
+    c = re.sub(r"[^a-z]", "", s.lower())
+    for x in KNOWN_SHOPS:
+        k = x.replace(" ", "").lower()
+        w1 = re.sub(r"[^a-z]", "", (s.split() or [""])[0].lower())
+        f1 = x.split()[0].lower()
+        if (len(k) >= 5 and abs(len(c) - len(k)) <= 3 and lev(c, k, max(1, len(k) // 4)) <= max(1, len(k) // 4)
+                and lev(w1, f1, 1) <= 1):   # the first word must match too (Vijay is not Bajaj)
+            return x
+    return None
+
 def parse_shop(text):
+    m = R_KNOWN.search(text)
+    if m:
+        k = re.sub(r"\s+", "", m.group(1)).lower()
+        for x in KNOWN_SHOPS:
+            if x.replace(" ", "").lower() == k:
+                return x
     for ln in text.splitlines()[:14]:
         s = re.sub(r"[^A-Za-z0-9&'.,\- ]", " ", ln)
         s = re.sub(r"\s+", " ", s).strip(" .,-")
@@ -179,7 +293,10 @@ def parse_shop(text):
             continue
         if sum(1 for w in s.split() if len(w) == 1) > 3:
             continue
-        return s[:48]
+        words = [w for w in re.findall(r"[A-Za-z]{3,}", s)]
+        if not words or sum(1 for w in words if re.search(r"[aeiouyAEIOUY]", w)) < max(1, len(words) * 0.6):
+            continue   # OCR noise such as "nritr J"
+        return close_known(s) or s[:48]
     return None
 
 def add_months(iso, months):
@@ -191,12 +308,39 @@ def add_months(iso, months):
 
 def extract(text):
     brands = []
-    for m in R_BRAND.finditer(text):
+    for m in R_BRAND.finditer(text.replace("|", "l")):   # OCR often reads L as |
         b = BRAND_CANON.get(m.group(1).lower(), m.group(1))
         if b not in brands:
             brands.append(b)
     return {"shop": parse_shop(text), "date": parse_date(text), "amount": parse_amount(text),
             "warrantyMonths": parse_warranty(text), "brands": brands[:6]}
+
+def vote(parts):
+    """A photo is read several ways; OCR noise differs each time, the real facts repeat.
+    So each fact is what most readings agree on (shop names from the known list always win)."""
+    if not parts:
+        return extract("")
+    if len(parts) == 1:
+        return extract(parts[0])
+    es = [extract(p) for p in parts]
+    out = {}
+    for k in ("date", "amount", "warrantyMonths"):
+        vals = [e[k] for e in es if e[k] is not None]
+        out[k] = max(vals, key=lambda v: (vals.count(v), -vals.index(v))) if vals else None
+    shops = [e["shop"] for e in es if e["shop"]]
+    known = [x for x in shops if x in KNOWN_SHOPS]
+    if known:
+        out["shop"] = max(known, key=known.count)
+    else:
+        rep = [x for x in shops if shops.count(x) >= 2]
+        out["shop"] = max(rep, key=rep.count) if rep else None
+    cnt = {}
+    for e in es:
+        for b in e["brands"]:
+            cnt[b] = cnt.get(b, 0) + 1
+    # short names (LG, WD, boAt) turn up in OCR noise, so they must be read at least twice
+    out["brands"] = [b for b, n in sorted(cnt.items(), key=lambda x: -x[1]) if n >= 2 or len(b) >= 5 or len(parts) <= 2][:6]
+    return out
 
 def slug(s):
     s = re.sub(r"[^A-Za-z0-9]+", "-", s or "").strip("-")
@@ -204,9 +348,11 @@ def slug(s):
 
 def make_title(f):
     shop, brands = f.get("shop"), f.get("brands") or []
-    if brands and shop and brands[0].lower() not in shop.lower():
-        return brands[0] + " · " + shop
-    return shop or (brands[0] if brands else None)
+    if brands:
+        if shop and brands[0].lower() not in shop.lower():
+            return brands[0] + " · " + shop   # shop is a known name or a line that several readings agree on
+        return brands[0]
+    return shop or None
 
 def write_sidecar(b):
     base = b["base"]
@@ -254,11 +400,11 @@ def process(bid):
     texts = []
     for p in pages:
         texts.append(read_file(os.path.join(BILLS, p["path"]), p["mime"]))
-    text = "\n\n".join(t.strip() for t in texts if t and t.strip())
+    text = "\n\n".join(t.replace("\f", "").strip() for t in texts if t and t.strip())
     # page 1 decides shop/date/amount/warranty; later pages only fill what page 1 did not have
     f = {"shop": None, "date": None, "amount": None, "warrantyMonths": None, "brands": []}
     for t in texts:
-        e = extract(t or "")
+        e = vote([x for x in (t or "").split("\f") if x.strip()])
         for k in ("shop", "date", "amount", "warrantyMonths"):
             if f[k] is None and e[k] is not None:
                 f[k] = e[k]
@@ -279,6 +425,7 @@ def process(bid):
             rename_bill(b, b["title"] if make_title(f) else "Bill")
         b["status"] = "done" if text else ("unread" if not have("tesseract") else "notext")
         b["readAt"] = now_iso()
+        b["ocrVer"] = OCR_VER
         write_sidecar(b)
         save_index()
     print("read", bid, "->", b.get("title"), b.get("date"), b.get("amount"), b.get("warrantyUntil"), len(text), "chars", flush=True)
@@ -373,17 +520,80 @@ def norm(s):
 def haystack(b):
     return norm(" ".join([b.get("title") or "", b.get("shop") or "", " ".join(b.get("brands") or []), b.get("note") or "",
                           b.get("date") or "", b.get("created") or "", ("%.2f" % b["amount"]) if b.get("amount") else "",
-                          b.get("text") or ""]))
+                          (b.get("text") or "").replace("|", "l")]))
+
+HCACHE = {}
+
+def hay(b):
+    """(text, text without spaces/punctuation, set of words) for a bill, cached until the bill changes."""
+    sig = (b.get("readAt"), b.get("title"), b.get("note"), b.get("shop"), len(b.get("text") or ""), b.get("date"))
+    c = HCACHE.get(b["id"])
+    if c and c[0] == sig:
+        return c[1]
+    h = haystack(b)
+    v = (h, re.sub(r"[^a-z0-9]", "", h), set(re.findall(r"[a-z0-9]{3,}", h)))
+    HCACHE[b["id"]] = (sig, v)
+    return v
+
+OCR_SWAP = str.maketrans("0158|$", "olsblS".lower())
+
+def near(w, tokens):
+    """True if w is printed on the bill with one OCR mistake (two for long words): safari ~ safar1, 5afari, saferi."""
+    k = 1 if len(w) < 8 else 2
+    ww = w.translate(OCR_SWAP)
+    L = len(w)
+    for t in tokens:
+        if abs(len(t) - L) > k and len(t) < L:
+            continue
+        tt = t.translate(OCR_SWAP)
+        if ww in tt:
+            return True
+        for i in range(0, max(1, len(tt) - L + 2)):
+            for n in (L - 1, L, L + 1):
+                if n < 3 or i + n > len(tt):
+                    continue
+                if lev(ww, tt[i:i + n], k) <= k:
+                    return True
+    return False
+
+def lev(a, b, k):
+    if abs(len(a) - len(b)) > k:
+        return k + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        best = i
+        for j, cb in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+            if cur[j] < best:
+                best = cur[j]
+        if best > k:
+            return k + 1
+        prev = cur
+    return prev[-1]
 
 def search(q, limit=300):
     q = norm(q).strip()
     if not q:
         return DB[:limit]
     words = [w for w in re.split(r"\s+", q) if w]
+    res = search_words(words, limit, fuzzy=False)
+    if not res:   # nothing printed exactly: allow small OCR mistakes
+        res = search_words(words, limit, fuzzy=True)
+    return res
+
+def search_words(words, limit, fuzzy):
     scored = []
     for b in DB:
-        h = haystack(b)
-        if all(w in h for w in words):
+        h, hc, tokens = hay(b)
+        def ok(w):
+            if w in h:
+                return True
+            wc = re.sub(r"[^a-z0-9]", "", w)
+            if len(wc) >= 3 and wc in hc:
+                return True
+            return fuzzy and len(wc) >= 4 and not wc.isdigit() and near(wc, tokens)
+        if all(ok(w) for w in words):
             head = norm((b.get("title") or "") + " " + (b.get("note") or "") + " " + " ".join(b.get("brands") or []))
             score = sum(3 for w in words if w in head) + sum(h.count(w) for w in words) * 0.1
             scored.append((-score, b["created"], b))
@@ -549,6 +759,8 @@ def main():
     for b in DB:
         if b.get("status") in ("queued", "reading"):
             OCRQ.put(b["id"])
+        elif b.get("status") in ("done", "notext") and (b.get("ocrVer") or 1) < OCR_VER:
+            OCRQ.put(b["id"])   # read again with the newer, better reader (in the background, one by one)
     threading.Thread(target=worker, daemon=True).start()
     print("AN Bills on port %d, %d bills, OCR %s, PDF %s" % (PORT, len(DB), have("tesseract"), have("pdftotext")), flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
