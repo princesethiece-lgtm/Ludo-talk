@@ -25,7 +25,7 @@ MAX_BODY = 40 * 1024 * 1024
 NOCACHE = ("index.html", "sw.js", "manifest.webmanifest", "version.json")
 LOCK = threading.RLock()
 OCRQ = queue.Queue()
-OCR_VER = 2          # bump when reading gets better: older bills are read again in the background
+OCR_VER = 3          # bump when reading gets better: older bills are read again in the background
 os.environ.setdefault("OMP_THREAD_LIMIT", "2")   # keep tesseract from taking every NAS core
 INDEX = os.path.join(BILLS, "index.json")
 
@@ -338,6 +338,13 @@ def vote(parts):
     for e in es:
         for b in e["brands"]:
             cnt[b] = cnt.get(b, 0) + 1
+    # long brand names read with one mistake (SAFART -> Safari) still count
+    toks = set(re.findall(r"[a-z0-9]{4,}", " ".join(parts).lower()))
+    for b in BRAND_CANON.values():
+        if len(b) >= 6 and b not in cnt and " " not in b:
+            bb = b.lower().translate(OCR_SWAP)
+            if any(len(t) == len(bb) and lev(bb, t.translate(OCR_SWAP), 1) <= 1 for t in toks):
+                cnt[b] = 2   # whole word, same length, one letter wrong
     # short names (LG, WD, boAt) turn up in OCR noise, so they must be read at least twice
     out["brands"] = [b for b, n in sorted(cnt.items(), key=lambda x: -x[1]) if n >= 2 or len(b) >= 5 or len(parts) <= 2][:6]
     return out
@@ -537,24 +544,39 @@ def hay(b):
 
 OCR_SWAP = str.maketrans("0158|$", "olsblS".lower())
 
-def near(w, tokens):
-    """True if w is printed on the bill with one OCR mistake (two for long words): safari ~ safar1, 5afari, saferi."""
-    k = 1 if len(w) < 8 else 2
-    ww = w.translate(OCR_SWAP)
-    L = len(w)
-    for t in tokens:
-        if abs(len(t) - L) > k and len(t) < L:
-            continue
-        tt = t.translate(OCR_SWAP)
-        if ww in tt:
-            return True
-        for i in range(0, max(1, len(tt) - L + 2)):
-            for n in (L - 1, L, L + 1):
-                if n < 3 or i + n > len(tt):
-                    continue
-                if lev(ww, tt[i:i + n], k) <= k:
-                    return True
-    return False
+def near_token(ww, t):
+    """ww (OCR-normalised query word) is printed as token t with one mistake (two for long words):
+    safari ~ safart, 5afari, saferi, safaribags."""
+    k = 1 if len(ww) < 8 else 2
+    tt = t.translate(OCR_SWAP)
+    if ww in tt:
+        return True
+    L = len(ww)
+    if len(tt) < L - k or not (tt[0] == ww[0] or tt[1:2] == ww[1:2]):
+        return False
+    if len(tt) <= L + k and lev(ww, tt, k) <= k:
+        return True
+    return any(lev(ww, tt[:n], k) <= k for n in (L - 1, L, L + 1) if 3 <= n <= len(tt))
+
+FUZZ = {"key": None, "vocab": {}, "memo": {}}
+
+def fuzzy_ids(w):
+    """ids of bills that have w printed with a small reading mistake."""
+    key = tuple((b["id"], HCACHE.get(b["id"], (None,))[0]) for b in DB)
+    if FUZZ["key"] != key:
+        vocab = {}
+        for b in DB:
+            for t in hay(b)[2]:
+                vocab.setdefault(t, set()).add(b["id"])
+        FUZZ.update(key=key, vocab=vocab, memo={})
+    if w not in FUZZ["memo"]:
+        ww = w.translate(OCR_SWAP)
+        ids = set()
+        for t, bs in FUZZ["vocab"].items():
+            if near_token(ww, t):
+                ids |= bs
+        FUZZ["memo"][w] = ids
+    return FUZZ["memo"][w]
 
 def lev(a, b, k):
     if abs(len(a) - len(b)) > k:
@@ -573,29 +595,31 @@ def lev(a, b, k):
     return prev[-1]
 
 def search(q, limit=300):
+    """Every word must be on the bill: printed exactly, glued to another word (safaribags), or with a small
+    reading mistake (SAFART). Exact matches come first."""
     q = norm(q).strip()
     if not q:
         return DB[:limit]
     words = [w for w in re.split(r"\s+", q) if w]
-    res = search_words(words, limit, fuzzy=False)
-    if not res:   # nothing printed exactly: allow small OCR mistakes
-        res = search_words(words, limit, fuzzy=True)
-    return res
-
-def search_words(words, limit, fuzzy):
+    for b in DB:
+        hay(b)
     scored = []
     for b in DB:
         h, hc, tokens = hay(b)
-        def ok(w):
-            if w in h:
-                return True
+        fuzzy_hits = 0
+        good = True
+        for w in words:
             wc = re.sub(r"[^a-z0-9]", "", w)
-            if len(wc) >= 3 and wc in hc:
-                return True
-            return fuzzy and len(wc) >= 4 and not wc.isdigit() and near(wc, tokens)
-        if all(ok(w) for w in words):
+            if w in h or (len(wc) >= 3 and wc in hc):
+                continue
+            if len(wc) >= 4 and not wc.isdigit() and b["id"] in fuzzy_ids(wc):
+                fuzzy_hits += 1
+                continue
+            good = False
+            break
+        if good:
             head = norm((b.get("title") or "") + " " + (b.get("note") or "") + " " + " ".join(b.get("brands") or []))
-            score = sum(3 for w in words if w in head) + sum(h.count(w) for w in words) * 0.1
+            score = sum(3 for w in words if w in head) + sum(h.count(w) for w in words) * 0.1 - fuzzy_hits * 5
             scored.append((-score, b["created"], b))
     scored.sort(key=lambda x: (x[0], [-ord(c) for c in x[1]]))
     return [x[2] for x in scored[:limit]]

@@ -1,1 +1,1 @@
-{"version":"1.1.0","notes":"Bills are read much better: each paper in a photo is found and read on its own, search forgives small reading mistakes, older bills are read again"}
+{"version":"1.1.1","notes":"Search finds a word even when the bill photo was read with a small mistake (SAFART = Safari); every paper in a photo is read on its own; older bills are read again"}
