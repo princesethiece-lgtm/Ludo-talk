@@ -59,6 +59,11 @@ h1{margin:0;font-size:22px;line-height:1.1;font-weight:800}
 .soon h3{margin:0 0 6px;font-size:14px;color:var(--warn)}
 .soon button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tx);font:inherit;font-size:14px;padding:5px 0;cursor:pointer}
 .list{display:flex;flex-direction:column;gap:10px}
+#panel{display:flex;flex-direction:column;gap:10px}
+#panel[hidden]{display:none}
+.tog{width:100%;background:none;border:0;padding:8px 2px;font:inherit;text-align:left;cursor:pointer;justify-content:space-between;gap:8px}
+.chev{transition:transform .2s;font-size:14px}
+.tog[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .bill{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;cursor:pointer;text-align:left;color:var(--tx);font:inherit;width:100%}
 .bill .th{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#0a110f;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;font-weight:800}
 .bill .b{flex:1;display:flex;flex-direction:column;gap:3px}
@@ -118,9 +123,11 @@ input[type=file]{display:none}
     </div>
   </div>
   <div class="ups" id="ups"></div>
-  <div class="meta"><span id="count"></span><span id="state"></span></div>
-  <div class="soon" id="soon" hidden></div>
-  <div class="list" id="list"></div>
+  <button type="button" class="meta tog" id="tog" aria-expanded="false" aria-controls="panel"><span id="count"></span><span id="state"></span><span class="chev" id="chev" aria-hidden="true">▾</span></button>
+  <div id="panel" hidden>
+    <div class="soon" id="soon" hidden></div>
+    <div class="list" id="list"></div>
+  </div>
   <div class="foot" id="ver"></div>
 </div>
 
@@ -131,7 +138,7 @@ input[type=file]{display:none}
 <div class="toast" id="toast" hidden></div>
 
 <script>
-var APP_VER="1.0.0";
+var APP_VER="1.0.1";
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 var toastT;function toast(t){var el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true;},2600);}
@@ -267,6 +274,7 @@ function renderList(q,total){
   if(q){S.hidden=true;return;}
   var soon=BILLS.filter(function(b){if(!b.warrantyUntil)return false;var d=daysTo(b.warrantyUntil);return d>=0&&d<=60;});
   if(!soon.length){S.hidden=true;return;}
+  $("count").textContent+=" · "+soon.length+" warranty ending soon";
   S.hidden=false;
   S.innerHTML='<h3>Warranty ending soon</h3>'+soon.map(function(b){return '<button type="button" data-id="'+b.id+'">'+esc(b.title)+' · ends '+esc(fmtDate(b.warrantyUntil))+' ('+daysTo(b.warrantyUntil)+' days)</button>';}).join("");
 }
@@ -358,8 +366,10 @@ $("b-pick").onclick=function(){$("f-pick").click();};
 $("f-cam").onchange=function(){handleFiles(this.files,null);this.value="";};
 $("f-pick").onchange=function(){handleFiles(this.files,null);this.value="";};
 $("f-page").onchange=function(){var t=pageTarget;handleFiles(this.files,t);this.value="";if(CUR&&t===CUR.id)setTimeout(function(){openBill(t);},2500);};
-$("q").addEventListener("input",function(){$("q-x").hidden=!this.value;clearTimeout(qT);qT=setTimeout(loadList,220);});
-$("q").addEventListener("keydown",function(e){if(e.key==="Enter"){clearTimeout(qT);loadList();this.blur();}});
+function setOpen(o){$("panel").hidden=!o;$("tog").setAttribute("aria-expanded",o?"true":"false");}
+$("tog").onclick=function(){setOpen($("panel").hidden);};
+$("q").addEventListener("input",function(){$("q-x").hidden=!this.value;if(this.value.trim())setOpen(true);clearTimeout(qT);qT=setTimeout(loadList,220);});
+$("q").addEventListener("keydown",function(e){if(e.key==="Enter"){if(this.value.trim())setOpen(true);clearTimeout(qT);loadList();this.blur();}});
 $("q-x").onclick=function(){$("q").value="";this.hidden=true;loadList();};
 $("list").addEventListener("click",function(e){var b=e.target.closest(".bill");if(b)openBill(b.getAttribute("data-id"));});
 $("soon").addEventListener("click",function(e){var b=e.target.closest("button[data-id]");if(b)openBill(b.getAttribute("data-id"));});
